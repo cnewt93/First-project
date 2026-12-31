@@ -1,4 +1,4 @@
-import { getIdentity, requireIdentity, requireTeamRole } from "../../cursor/identity.js";
+import { getIdentity, requireIdentity } from "../../cursor/identity.js";
 
 export type VerifiedViewer = {
   verified: true;
@@ -52,16 +52,11 @@ export async function requirePerson(request: Request): Promise<VerifiedViewer | 
   return viewer;
 }
 
-export async function requireAdmin(request: Request): Promise<VerifiedViewer | Response> {
-  const viewer = await requirePerson(request);
-  if (viewer instanceof Response) return viewer;
-  if (viewer.appVisibility === "team") {
-    const admin = requireTeamRole(viewer, ["admin"]);
-    if (admin instanceof Response) return admin;
-    return viewer;
-  }
-  if (!isAdmin(viewer)) {
+export async function requireAdmin(request: Request): Promise<import("./admin-session").AdminActor | Response> {
+  const { adminFromRequest } = await import("./admin-session");
+  const admin = await adminFromRequest(request);
+  if (!admin) {
     return Response.json({ error: "forbidden" }, { status: 403, headers: noStore });
   }
-  return viewer;
+  return admin;
 }

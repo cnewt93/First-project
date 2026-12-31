@@ -173,6 +173,17 @@ export function AdminDesk({
             {simulated ? " (simulated local viewer)" : ""}.
           </p>
         ) : null}
+        <button
+          className="mt-3 rounded-lg border border-line px-3 py-2 text-sm"
+          type="button"
+          onClick={async () => {
+            await fetch("/api/admin/logout", { method: "POST" });
+            router.replace("/admin");
+            router.refresh();
+          }}
+        >
+          Log out
+        </button>
         {error ? <p className="mt-3 text-sm text-red-800">{error}</p> : null}
         {message ? <p className="mt-3 text-sm text-accent">{message}</p> : null}
       </section>
