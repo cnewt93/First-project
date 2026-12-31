@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { adminFromPage } from "@/lib/admin-session";
 import { getOrder, orderTotalCents } from "@/lib/orders";
-import { getPaymentDetails } from "@/lib/payment";
+import { getPaymentMethods } from "@/lib/payment";
 import { formatInvoiceDate, formatMoney, parseId } from "@/lib/validate";
+import { PaymentMethods } from "../../../../payment-methods";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +39,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   }
 
   const total = orderTotalCents(order);
-  const paymentDetails = await getPaymentDetails(stage);
+  const paymentMethods = await getPaymentMethods(stage, total);
   const itemCount = order.lines.reduce((sum, line) => sum + line.quantity, 0);
 
   return (
@@ -142,17 +143,14 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         </div>
       </div>
 
+      <div className="mt-8">
+        <PaymentMethods methods={paymentMethods} />
+      </div>
+
       {order.notes ? (
         <section className="mt-6">
           <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Notes</h2>
           <p className="mt-2 whitespace-pre-wrap text-sm">{order.notes}</p>
-        </section>
-      ) : null}
-
-      {paymentDetails ? (
-        <section className="mt-6 rounded-xl border border-line px-4 py-3">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Payment</h2>
-          <p className="mt-2 whitespace-pre-wrap text-sm">{paymentDetails}</p>
         </section>
       ) : null}
 

@@ -1,6 +1,6 @@
 import { dataStage, noStore, requireAdmin } from "@/lib/auth";
-import { getOrder } from "@/lib/orders";
-import { getPaymentDetails } from "@/lib/payment";
+import { getOrder, orderTotalCents } from "@/lib/orders";
+import { getPaymentMethods } from "@/lib/payment";
 import { invoicePdf } from "@/lib/pdf";
 import { parseId } from "@/lib/validate";
 
@@ -20,7 +20,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   if (!order) {
     return Response.json({ error: "Unknown order." }, { status: 404, headers: noStore });
   }
-  const pdf = await invoicePdf(order, await getPaymentDetails(stage));
+  const pdf = await invoicePdf(order, await getPaymentMethods(stage, orderTotalCents(order)));
   return new Response(Buffer.from(pdf), {
     headers: {
       ...noStore,
