@@ -6,9 +6,11 @@ import { useRouter } from "next/navigation";
 import type { AccessAccount } from "@/lib/access";
 import type { Customer, Order, Product, ProductTest } from "@/lib/types";
 import { formatMoney } from "@/lib/validate";
+import type { PaymentSettings } from "@/lib/payment-methods";
 import { AdminAccess } from "./admin-access";
+import { PaymentSettingsForm, WireDetailsReminder } from "./payment-settings";
 
-type AdminTab = "products" | "orders" | "customers" | "access";
+type AdminTab = "products" | "orders" | "customers" | "access" | "payment";
 
 type CustomPrice = {
   viewer_sub: string;
@@ -61,7 +63,7 @@ export function AdminDesk({
   customers,
   accounts,
   customPrices,
-  paymentDetails,
+  payment,
   viewerName,
   simulated,
 }: {
@@ -70,7 +72,7 @@ export function AdminDesk({
   customers: Customer[];
   accounts: AccessAccount[];
   customPrices: CustomPrice[];
-  paymentDetails: string;
+  payment: PaymentSettings;
   viewerName: string;
   simulated: boolean;
 }) {
@@ -80,11 +82,11 @@ export function AdminDesk({
 
   useEffect(() => {
     const hash = window.location.hash.replace("#", "");
-    if (hash === "products" || hash === "orders" || hash === "customers" || hash === "access") {
+    if (hash === "products" || hash === "orders" || hash === "customers" || hash === "access" || hash === "payment") {
       setTab(hash);
     }
   }, []);
-  const [paymentDraft, setPaymentDraft] = useState(paymentDetails);
+  const [paymentDraft, setPaymentDraft] = useState(payment);
   const [productDraft, setProductDraft] = useState<ProductDraft>(emptyProduct);
   const [editingProductId, setEditingProductId] = useState<number | null>(null);
   const [testDrafts, setTestDrafts] = useState<Record<number, TestDraft>>({});
@@ -132,12 +134,6 @@ export function AdminDesk({
     setMessage(editingTestId ? "Test updated." : "Test added.");
   }
 
-  async function savePayment(event: FormEvent) {
-    event.preventDefault();
-    const ok = await send("/api/admin/payment", "PUT", { paymentDetails: paymentDraft });
-    if (ok) setMessage("Payment details saved. They are shared when a customer places an order.");
-  }
-
   return (
     <div className="admin-desk container-page page-section">
       <section className="contents">
@@ -152,6 +148,7 @@ export function AdminDesk({
               ["orders", "Orders"],
               ["customers", "Registered customers"],
               ["access", "Access"],
+              ["payment", "Payment details"],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -161,6 +158,8 @@ export function AdminDesk({
               type="button"
               onClick={() => {
                 setTab(id);
+                setMessage("");
+                setError("");
                 window.location.hash = id;
               }}
             >
@@ -185,6 +184,17 @@ export function AdminDesk({
         >
           Log out
         </button>
+        <WireDetailsReminder
+          saved={payment}
+          onOpen={
+            tab === "payment"
+              ? undefined
+              : () => {
+                  setTab("payment");
+                  window.location.hash = "payment";
+                }
+          }
+        />
         {error ? <p className="desk-notice notice notice-error" role="alert">{error}</p> : null}
         {message ? <p className="desk-notice notice notice-success" role="status">{message}</p> : null}
       </section>
@@ -330,22 +340,8 @@ export function AdminDesk({
       ) : null}
 
       {tab === "orders" ? (
-      <section className="desk-panel desk-split">
+      <section className="desk-panel">
         <h2 className="card-title">Orders</h2>
-        <form className="mt-5 grid gap-4" onSubmit={savePayment}>
-          <label className="field">
-            Payment details to share when a customer places an order
-            <textarea
-              className="input !min-h-36"
-              value={paymentDraft}
-              onChange={(event) => setPaymentDraft(event.target.value)}
-              maxLength={4000}
-            />
-          </label>
-          <button className="btn btn-sm w-fit" type="submit">
-            Save payment details
-          </button>
-        </form>
         {orders.length === 0 ? (
           <div className="empty-panel text-muted">
             <p>No orders yet.</p>
@@ -388,6 +384,8 @@ export function AdminDesk({
       {tab === "access" ? (
         <AdminAccess products={products} accounts={accounts} customPrices={customPrices} send={send} setMessage={setMessage} />
       ) : null}
+
+      {tab === "payment" ? <PaymentSettingsForm draft={paymentDraft} onChange={setPaymentDraft} /> : null}
 
       {tab === "customers" ? (
         <section className="desk-panel">

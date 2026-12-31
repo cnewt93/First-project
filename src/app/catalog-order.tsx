@@ -4,6 +4,8 @@ import { FormEvent, useMemo, useState } from "react";
 import type { AccessAccount } from "@/lib/access";
 import type { Product } from "@/lib/types";
 import { formatMoney } from "@/lib/validate";
+import type { PaymentMethods as Methods } from "@/lib/payment-methods";
+import { PaymentMethods } from "./payment-methods";
 
 export function CatalogOrder({
   products,
@@ -23,7 +25,7 @@ export function CatalogOrder({
   const [notes, setNotes] = useState("");
   const [quantities, setQuantities] = useState<Record<number, string>>({});
   const [message, setMessage] = useState("");
-  const [paymentDetails, setPaymentDetails] = useState("");
+  const [paymentMethods, setPaymentMethods] = useState<Methods | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -36,7 +38,7 @@ export function CatalogOrder({
     event.preventDefault();
     setError("");
     setMessage("");
-    setPaymentDetails("");
+    setPaymentMethods(null);
     setPending(true);
     try {
       const lines = products
@@ -60,14 +62,14 @@ export function CatalogOrder({
       const payload = (await response.json().catch(() => ({}))) as {
         error?: string;
         id?: number;
-        paymentDetails?: string;
+        paymentMethods?: Methods;
       };
       if (!response.ok) {
         setError(payload.error || "The order could not be submitted.");
         return;
       }
       setMessage(`Order ${payload.id} was submitted.`);
-      setPaymentDetails(payload.paymentDetails?.trim() ?? "");
+      setPaymentMethods(payload.paymentMethods ?? null);
       setQuantities({});
       setNotes("");
     } finally {
@@ -251,12 +253,7 @@ export function CatalogOrder({
             <div className="grid gap-3" aria-live="polite">
               {error ? <p className="notice notice-error">{error}</p> : null}
               {message ? <p className="notice notice-success font-medium">{message}</p> : null}
-              {paymentDetails ? (
-                <div className="notice !bg-white">
-                  <p className="meta-label">Payment details</p>
-                  <p className="mt-2 whitespace-pre-wrap">{paymentDetails}</p>
-                </div>
-              ) : null}
+              {paymentMethods ? <PaymentMethods methods={paymentMethods} level={3} /> : null}
             </div>
             <button className="btn btn-block" type="submit" disabled={pending || products.length === 0}>
               {pending ? "Submitting…" : "Submit order"}

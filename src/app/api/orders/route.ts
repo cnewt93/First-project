@@ -5,7 +5,8 @@ import { listProductsForViewer } from "@/lib/prices";
 import { saveCustomer } from "@/lib/customers";
 import { sql } from "@/lib/db";
 import { sendOrderReviewEmail } from "@/lib/mail";
-import { getPaymentDetails } from "@/lib/payment";
+import { getOrder, orderTotalCents } from "@/lib/orders";
+import { getPaymentMethods } from "@/lib/payment";
 import { optionalEmail, optionalText, parseQuantity, requiredText } from "@/lib/validate";
 
 export const dynamic = "force-dynamic";
@@ -80,7 +81,8 @@ export async function POST(request: Request) {
     contactPhone,
   });
 
-  const paymentDetails = await getPaymentDetails(stage);
+  const placed = await getOrder(stage, orderId);
+  const paymentMethods = await getPaymentMethods(stage, placed ? orderTotalCents(placed) : null);
   if (stage === "production") {
     await sendOrderReviewEmail({
       id: orderId,
@@ -100,5 +102,5 @@ export async function POST(request: Request) {
       }),
     });
   }
-  return Response.json({ id: orderId, paymentDetails }, { status: 201, headers: noStore });
+  return Response.json({ id: orderId, paymentMethods }, { status: 201, headers: noStore });
 }

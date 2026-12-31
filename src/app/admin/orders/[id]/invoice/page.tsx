@@ -2,8 +2,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { adminFromPage } from "@/lib/admin-session";
 import { getOrder, orderTotalCents } from "@/lib/orders";
-import { getPaymentDetails } from "@/lib/payment";
+import { getPaymentMethods } from "@/lib/payment";
 import { formatInvoiceDate, formatMoney, parseId } from "@/lib/validate";
+import { PaymentMethods } from "../../../../payment-methods";
 import { PageBand } from "../../../../ui";
 
 export const dynamic = "force-dynamic";
@@ -52,7 +53,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   }
 
   const total = orderTotalCents(order);
-  const paymentDetails = await getPaymentDetails(stage);
+  const paymentMethods = await getPaymentMethods(stage, total);
   const itemCount = order.lines.reduce((sum, line) => sum + line.quantity, 0);
 
   return (
@@ -173,17 +174,14 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             </div>
           </div>
 
+          <div className="mt-9">
+            <PaymentMethods methods={paymentMethods} />
+          </div>
+
           {order.notes ? (
-            <section className="mt-9">
+            <section className="mt-8 border-t border-line pt-6">
               <h2 className="meta-label">Notes</h2>
               <p className="mt-2 whitespace-pre-wrap break-words">{order.notes}</p>
-            </section>
-          ) : null}
-
-          {paymentDetails ? (
-            <section className="mt-8 border-t border-line pt-6">
-              <h2 className="meta-label">Payment</h2>
-              <p className="mt-2 whitespace-pre-wrap break-words">{paymentDetails}</p>
             </section>
           ) : null}
         </article>

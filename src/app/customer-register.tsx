@@ -31,6 +31,8 @@ export function CustomerRegister() {
         setError(payload.error || "The application could not be sent. Try again.");
         return;
       }
+      // The review notice replaces this form and sits at its top, above the button just used.
+      document.getElementById("register")?.scrollIntoView();
       router.refresh();
     } catch {
       setError("The application could not be sent. Check your connection and try again.");
