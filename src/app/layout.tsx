@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Orbitrex wholesale orders",
-  description: "Shared wholesale catalog, order form, and admin desk.",
+  description: "Orbitrex Peptides wholesale ordering and account registration.",
 };
 
 export const dynamic = "force-dynamic";
@@ -30,7 +30,13 @@ export default async function RootLayout({
             </Link>
             <nav className="flex gap-4 text-sm">
               <Link href="/" className="text-muted hover:text-ink">
+                Home
+              </Link>
+              <Link href="/catalog" className="text-muted hover:text-ink">
                 Catalog
+              </Link>
+              <Link href="/#register" className="text-muted hover:text-ink">
+                Register
               </Link>
               {showAdmin ? (
                 <Link href="/admin" className="text-muted hover:text-ink">
