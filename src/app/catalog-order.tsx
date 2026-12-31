@@ -71,7 +71,7 @@ export function CatalogOrder({
         <p className="text-sm text-muted">Shared catalog</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight">Wholesale catalog</h1>
         <p className="mt-2 max-w-2xl text-muted">
-          Counterparties use this page to review products and send an order. Test fields stay blank until they are added in admin.
+          Counterparties use this page to review products and send an order. Items are in 10 packs unless otherwise specified. Test fields stay blank until they are added in admin.
         </p>
         {viewerName ? (
           <p className="mt-3 text-sm text-muted">
