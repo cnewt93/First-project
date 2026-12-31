@@ -74,7 +74,7 @@ async function matchData(stage: string): Promise<{ products: MatchProduct[]; cus
 }
 
 export type IntakeResult =
-  | { status: "filed"; coaId: string; productId: number; accountId: number }
+  | { status: "filed"; coaId: string; productId: number; accountId: number | null }
   | { status: "held"; item: InboxItem }
   | { status: "duplicate"; where: string }
   | { status: "full" }
@@ -115,7 +115,7 @@ export async function intakeCoa(input: {
   const { products, customers } = await matchData(stage);
   const reading = readCoa({ fileName: input.fileName, sourcePath: input.sourcePath, text, products, customers });
 
-  if (reading.productId && reading.accountId && reading.coaDate) {
+  if (reading.productId && reading.coaDate) {
     const saved = await fileReading(stage, input.fileName, content, fingerprint, reading);
     if (saved.status === "saved") {
       return { status: "filed", coaId: saved.id, productId: reading.productId, accountId: reading.accountId };
@@ -183,7 +183,8 @@ async function fileReading(
       lot: reading.lot,
       laboratory: reading.laboratory,
       visibility: "selected",
-      accountIds: [reading.accountId as number],
+      // No matched vendor means the COA waits on its product, shown to no one, until assigned.
+      accountIds: reading.accountId ? [reading.accountId] : [],
     },
   });
   if (result.status === "saved") {
@@ -239,7 +240,7 @@ export async function inboxFile(stage: string, publicId: string): Promise<{ file
 
 export type FileChoice = {
   productId: number;
-  accountId: number;
+  accountId: number | null;
   coaDate: string;
   lot: string | null;
   laboratory: string | null;
@@ -297,7 +298,7 @@ export async function rematchInbox(stage: string): Promise<{ filed: number; wait
       products,
       customers,
     });
-    if (reading.productId && reading.accountId && reading.coaDate) {
+    if (reading.productId && reading.coaDate) {
       const file = await inboxFile(stage, item.public_id);
       if (file) {
         const saved = await fileReading(stage, item.file_name, file.content, item.sha256, reading);

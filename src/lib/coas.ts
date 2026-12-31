@@ -175,9 +175,8 @@ export function parseCoaDetails(input: {
     if (!accountIds.includes(id)) accountIds.push(id);
   }
   if (accountIds.length > 500) return "Choose at most 500 customers for one COA.";
-  if (input.visibility === "selected" && accountIds.length === 0) {
-    return "Choose at least one customer, or show this COA to all approved customers.";
-  }
+  // "selected" with no customers is allowed: the COA is on file but shown to no one until
+  // it is assigned, which is how vendor COAs wait before the vendor has an account.
   return {
     coaDate,
     lot: optionalText(input.lot, 100),
@@ -215,7 +214,7 @@ export type CoaWriteResult =
 
 async function checkAccounts(query: Query, stage: string, details: CoaDetails): Promise<CoaWriteResult | null> {
   if (details.visibility === "all") return null;
-  if (details.accountIds.length === 0) return { status: "no-accounts" };
+  if (details.accountIds.length === 0) return null;
   const rows = await query<{ id: string | number }>(
     `select id from access_accounts
      where app_stage = $1 and status = 'approved' and id = any($2::bigint[])

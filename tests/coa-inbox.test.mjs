@@ -82,42 +82,61 @@ test("a customer named in the folder is matched, and pending customers are not o
   assert.equal(again.status, "duplicate");
 });
 
-test("an uncertain COA waits in the inbox and is filed with the operator's choices", async () => {
+test("a COA with no matching customer is filed on its product and assigned later", async () => {
   const pdf = await pdfWith(["Certificate of Analysis", "Product: SS-31 10mg", "Report Date: 2026-10-01"]);
-  const held = await inbox.intakeCoa({ stage, fileName: "scan.pdf", sourcePath: null, content: pdf });
-  assert.equal(held.status, "held");
-  assert.equal(held.item.product_id, ss10);
-  assert.equal(held.item.account_id, null);
-  assert.ok(held.item.reasons.includes("No customer name was found."));
+  const filed = await inbox.intakeCoa({ stage, fileName: "scan.pdf", sourcePath: null, content: pdf });
+  assert.equal(filed.status, "filed");
+  assert.equal(filed.productId, ss10);
+  assert.equal(filed.accountId, null);
+  // Shown to no customer while unassigned.
+  assert.deepEqual(await coas.listCoasForViewer(stage, "customer:northwind"), {});
+  assert.equal(await coas.coaFileForViewer(stage, filed.coaId, "customer:northwind"), null);
+  const unassigned = (await coas.listCoasForAdmin(stage)).find((coa) => coa.id === filed.coaId);
+  assert.equal(unassigned.visibility, "selected");
+  assert.deepEqual(unassigned.account_ids, []);
+  // The operator assigns it later by editing the COA.
+  const assigned = await coas.updateCoa(stage, filed.coaId, {
+    coaDate: "2026-10-01",
+    lot: null,
+    laboratory: null,
+    visibility: "selected",
+    accountIds: [northwind],
+  });
+  assert.equal(assigned.status, "saved");
+  assert.equal((await coas.listCoasForViewer(stage, "customer:northwind"))[ss10].length, 1);
+  assert.equal(await coas.coaFileForViewer(stage, filed.coaId, "customer:acme"), null);
+});
 
+test("a COA whose product is unknown waits in the inbox and is filed with the operator's choices", async () => {
+  const pdf = await pdfWith(["Certificate of Analysis", "Product: Mystery Peptide 5mg", "Report Date: 2026-10-02"]);
+  const held = await inbox.intakeCoa({ stage, fileName: "mystery.pdf", sourcePath: null, content: pdf });
+  assert.equal(held.status, "held");
+  assert.equal(held.item.product_id, null);
   const refused = await inbox.fileInboxItem(stage, held.item.id, {
     productId: ss10,
-    accountId: northwind,
+    accountId: null,
     coaDate: "",
     lot: null,
     laboratory: null,
   });
   assert.equal(refused.status, "failed");
-
+  // Filing without a customer is allowed.
   const filed = await inbox.fileInboxItem(stage, held.item.id, {
     productId: ss10,
-    accountId: northwind,
-    coaDate: "2026-10-01",
+    accountId: null,
+    coaDate: "2026-10-02",
     lot: null,
     laboratory: null,
   });
   assert.equal(filed.status, "filed");
   assert.equal((await inbox.listInbox(stage)).length, 0);
-  const seen = await coas.listCoasForViewer(stage, "customer:northwind");
-  assert.equal(seen[ss10].length, 1);
-  assert.equal(await coas.coaFileForViewer(stage, filed.coaId, "customer:acme"), null);
 });
 
 test("adding a match name lets a waiting COA be filed when read again", async () => {
-  const pdf = await pdfWith(["COA", "Client: NW Labs", "Item: SS-10", "Date of analysis: 2026-09-09"]);
+  const pdf = await pdfWith(["COA", "Client: NW Labs", "Item: NW-SS-SPECIAL", "Date of analysis: 2026-09-09"]);
   const held = await inbox.intakeCoa({ stage, fileName: "nw.pdf", sourcePath: null, content: pdf });
   assert.equal(held.status, "held");
-  assert.equal(await inbox.addAlias(stage, { accountId: northwind }, "NW Labs"), null);
+  assert.equal(await inbox.addAlias(stage, { productId: ss10 }, "NW-SS-SPECIAL"), null);
   assert.match(await inbox.addAlias(stage, { accountId: northwind }, "x"), /3 to 100/);
   const result = await inbox.rematchInbox(stage);
   assert.equal(result.filed, 1);

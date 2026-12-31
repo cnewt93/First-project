@@ -61,9 +61,6 @@ function accountLabel(account: AccessAccount | undefined, id: number): string {
 
 function detailProblem(details: Details): string | null {
   if (!details.coaDate) return "Enter the COA date.";
-  if (details.visibility === "selected" && details.accountIds.length === 0) {
-    return "Choose at least one customer, or show it to all approved customers.";
-  }
   return null;
 }
 
@@ -152,7 +149,7 @@ function VisibilityField({
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted">No customers chosen yet.</p>
+            <p className="text-sm text-muted">No customers chosen. The COA is saved but shown to no one until you assign it.</p>
           )}
           {options.length === 0 ? (
             <p className="text-sm text-muted">There are no approved customers yet. Approve one in Access first.</p>
@@ -500,7 +497,7 @@ function ProductCoas({
                       {coa.visibility === "all" ? (
                         <span className="chip chip-approved">All approved customers</span>
                       ) : coa.account_ids.length === 0 ? (
-                        <span className="chip chip-pending">Visible to no one: its customers were removed</span>
+                        <span className="chip chip-pending">Not assigned yet: shown to no one</span>
                       ) : (
                         `Visible only to ${coa.account_ids.map((id) => accountLabel(accountsById.get(id), id)).join(", ")}`
                       )}

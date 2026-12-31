@@ -64,7 +64,14 @@ test("COA dates must be real dates and read as plain text", () => {
   assert.equal(formatCoaDate("2026-12-12"), "Dec 12, 2026");
   assert.equal(coaLabel({ coa_date: "2026-01-05" }), "COA · Jan 5, 2026");
   assert.equal(typeof coas.parseCoaDetails({ coaDate: "", visibility: "all" }), "string");
-  assert.equal(typeof coas.parseCoaDetails({ coaDate: "2026-12-12", visibility: "selected", accountIds: "" }), "string");
+  // Chosen customers with none chosen is allowed: the COA is on file but shown to no one.
+  assert.deepEqual(coas.parseCoaDetails({ coaDate: "2026-12-12", visibility: "selected", accountIds: "" }), {
+    coaDate: "2026-12-12",
+    lot: null,
+    laboratory: null,
+    visibility: "selected",
+    accountIds: [],
+  });
   assert.deepEqual(coas.parseCoaDetails({ coaDate: "2026-12-12", visibility: "selected", accountIds: `${a},${a},${b}` }), {
     coaDate: "2026-12-12",
     lot: null,

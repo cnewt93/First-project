@@ -155,7 +155,9 @@ export function AdminCoaInbox({
           results.push({
             name: label,
             tone: "ok",
-            text: `filed on ${productName(payload.productId as number)} for ${accountName(payload.accountId as number)}`,
+            text: payload.accountId
+              ? `filed on ${productName(payload.productId as number)} for ${accountName(payload.accountId as number)}`
+              : `filed on ${productName(payload.productId as number)}, not assigned to a customer yet`,
           });
         } else if (status === 202) {
           results.push({ name: label, tone: "held", text: "waiting in the inbox" });
@@ -443,7 +445,7 @@ function InboxRow({
         <label className="field">
           Customer
           <select className={input} value={accountId} onChange={(event) => setAccountId(event.target.value)}>
-            <option value="">Choose a customer</option>
+            <option value="">Assign later (shown to no one yet)</option>
             {customers.map((customer) => (
               <option key={customer.id} value={customer.id ?? ""}>
                 {customer.label}
@@ -470,7 +472,7 @@ function InboxRow({
         </p>
       ) : null}
       <div className="mt-3 flex gap-2">
-        <button type="button" className="btn btn-sm" disabled={busy || !productId || !accountId || !coaDate} onClick={file}>
+        <button type="button" className="btn btn-sm" disabled={busy || !productId || !coaDate} onClick={file}>
           {busy ? "Saving…" : "File COA"}
         </button>
         <button type="button" className={`${smallButton} !text-danger`} disabled={busy} onClick={discard}>

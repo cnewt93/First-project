@@ -36,9 +36,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return fail("Send the COA details as JSON.", 400);
   const productId = parseId(String(body.productId ?? ""));
-  const accountId = parseId(String(body.accountId ?? ""));
+  // The customer is optional: without one the COA is filed on its product and shown to no one.
+  const wantsAccount = body.accountId !== undefined && body.accountId !== null && String(body.accountId) !== "";
+  const accountId = wantsAccount ? parseId(String(body.accountId)) : null;
   if (!productId) return fail("Choose the product.", 400);
-  if (!accountId) return fail("Choose the customer.", 400);
+  if (wantsAccount && !accountId) return fail("That customer is not valid.", 400);
   const result = await fileInboxItem(dataStage(viewer), id, {
     productId,
     accountId,
