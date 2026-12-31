@@ -1022,6 +1022,15 @@
     box-shadow: inset 3px 0 0 var(--color-green-500);
   }
 
+  .price-editor th {
+    padding-block: 12px;
+    background: var(--color-gray-50);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
   .price {
     font-family: var(--font-mono);
     font-size: 17px;
@@ -1042,36 +1051,17 @@
   /* Rows become two-line cards on a phone; explicit table roles in the markup
      keep the semantics that display:grid would otherwise drop. */
   @media (max-width: 720px) {
-    :is(.catalog-table, .price-table),
-    :is(.catalog-table, .price-table) tbody {
+    .catalog-table,
+    .catalog-table tbody {
       display: block;
     }
 
-    :is(.catalog-table, .price-table) thead {
+    .catalog-table thead {
       position: absolute;
       width: 1px;
       height: 1px;
       overflow: hidden;
       clip-path: inset(50%);
-    }
-
-    .price-table tbody tr {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px 16px;
-      padding: 14px 0;
-      border-bottom: 1px solid var(--color-line);
-    }
-
-    .price-table tbody tr td {
-      padding: 0;
-      border: 0;
-    }
-
-    .price-table tbody tr td:first-child {
-      width: 100%;
     }
 
     .catalog-table tbody tr {

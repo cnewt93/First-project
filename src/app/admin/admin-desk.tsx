@@ -8,9 +8,10 @@ import type { Customer, Order, Product, ProductTest } from "@/lib/types";
 import { formatMoney } from "@/lib/validate";
 import type { PaymentSettings } from "@/lib/payment-methods";
 import { AdminAccess } from "./admin-access";
+import { AdminPrices } from "./admin-prices";
 import { PaymentSettingsForm, WireDetailsReminder } from "./payment-settings";
 
-type AdminTab = "products" | "orders" | "customers" | "access" | "payment";
+type AdminTab = "products" | "prices" | "orders" | "customers" | "access" | "payment";
 
 type CustomPrice = {
   viewer_sub: string;
@@ -80,12 +81,42 @@ export function AdminDesk({
   const [tab, setTab] = useState<AdminTab>("products");
   const productForm = useRef<HTMLFormElement>(null);
 
+  // Asks before unsaved prices are thrown away. False means stay.
+  const leavePrices = useRef<() => boolean>(() => true);
+
   useEffect(() => {
-    const hash = window.location.hash.replace("#", "");
-    if (hash === "products" || hash === "orders" || hash === "customers" || hash === "access" || hash === "payment") {
-      setTab(hash);
+    function syncTab() {
+      const hash = window.location.hash.replace("#", "");
+      if (hash === "products" || hash === "prices" || hash === "orders" || hash === "customers" || hash === "access" || hash === "payment") {
+        setTab(hash);
+      } else if (hash === "") {
+        setTab("products");
+      }
     }
+    syncTab();
+    // Not hashchange: browsers skip it when ?customer= changes along with the hash.
+    window.addEventListener("popstate", syncTab);
+    return () => window.removeEventListener("popstate", syncTab);
   }, []);
+
+  function openTab(next: AdminTab) {
+    if (next === tab || !leavePrices.current()) return;
+    setTab(next);
+    setMessage("");
+    setError("");
+    window.history.pushState(null, "", `#${next}`);
+  }
+
+  function openPrices(accountId: number | null) {
+    if (!leavePrices.current()) return;
+    const query = accountId === null ? "" : `?customer=${accountId}`;
+    window.history.pushState(null, "", `${window.location.pathname}${query}#prices`);
+    setTab("prices");
+    setMessage("");
+    setError("");
+    router.refresh();
+  }
+
   const [paymentDraft, setPaymentDraft] = useState(payment);
   const [productDraft, setProductDraft] = useState<ProductDraft>(emptyProduct);
   const [editingProductId, setEditingProductId] = useState<number | null>(null);
@@ -145,6 +176,7 @@ export function AdminDesk({
           {(
             [
               ["products", "Products"],
+              ["prices", "Prices"],
               ["orders", "Orders"],
               ["customers", "Registered customers"],
               ["access", "Access"],
@@ -157,10 +189,7 @@ export function AdminDesk({
               aria-pressed={tab === id}
               type="button"
               onClick={() => {
-                setTab(id);
-                setMessage("");
-                setError("");
-                window.location.hash = id;
+                openTab(id);
               }}
             >
               {label}
@@ -177,6 +206,7 @@ export function AdminDesk({
           className="desk-logout btn btn-quiet btn-sm"
           type="button"
           onClick={async () => {
+            if (!leavePrices.current()) return;
             await fetch("/api/admin/logout", { method: "POST" });
             router.replace("/admin");
             router.refresh();
@@ -190,8 +220,7 @@ export function AdminDesk({
             tab === "payment"
               ? undefined
               : () => {
-                  setTab("payment");
-                  window.location.hash = "payment";
+                  openTab("payment");
                 }
           }
         />
@@ -382,7 +411,11 @@ export function AdminDesk({
       ) : null}
 
       {tab === "access" ? (
-        <AdminAccess products={products} accounts={accounts} customPrices={customPrices} send={send} setMessage={setMessage} />
+        <AdminAccess accounts={accounts} send={send} setMessage={setMessage} onSetPrices={openPrices} />
+      ) : null}
+
+      {tab === "prices" ? (
+        <AdminPrices products={products} accounts={accounts} customPrices={customPrices} onSelect={openPrices} leaveRef={leavePrices} />
       ) : null}
 
       {tab === "payment" ? <PaymentSettingsForm draft={paymentDraft} onChange={setPaymentDraft} /> : null}
