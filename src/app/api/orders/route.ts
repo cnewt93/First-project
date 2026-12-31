@@ -2,6 +2,7 @@ import { dataStage, noStore, requirePerson } from "@/lib/auth";
 import { listProducts } from "@/lib/catalog";
 import { saveCustomer } from "@/lib/customers";
 import { sql } from "@/lib/db";
+import { sendOrderReviewEmail } from "@/lib/mail";
 import { getPaymentDetails } from "@/lib/payment";
 import { optionalEmail, optionalText, parseQuantity, requiredText } from "@/lib/validate";
 
@@ -76,5 +77,24 @@ export async function POST(request: Request) {
   });
 
   const paymentDetails = await getPaymentDetails(stage);
+  if (stage === "production") {
+    await sendOrderReviewEmail({
+      id: orderId,
+      company,
+      contactName,
+      contactEmail,
+      contactPhone,
+      notes,
+      lines: lines.map((line) => {
+        const product = byId.get(line.productId)!;
+        return {
+          quantity: line.quantity,
+          name: product.name,
+          sku: product.sku,
+          unitPriceCents: product.price_cents,
+        };
+      }),
+    });
+  }
   return Response.json({ id: orderId, paymentDetails }, { status: 201, headers: noStore });
 }
