@@ -124,6 +124,69 @@ test("adding a match name lets a waiting COA be filed when read again", async ()
   assert.equal((await inbox.listInbox(stage)).length, 0);
 });
 
+test("lab COA layouts name the product, client, date, lot and laboratory", () => {
+  const products = [
+    { id: 1, name: "KLOW 80mg", sku: "KLOW", aliases: [] },
+    { id: 2, name: "BPC-157 10mg", sku: "BPC-10", aliases: [] },
+    { id: 3, name: "GHK-Cu 50mg", sku: "GHK-50", aliases: [] },
+    { id: 4, name: "KPV 10mg", sku: "KPV-10", aliases: [] },
+    { id: 5, name: "NAD+ 500mg", sku: "NAD-500", aliases: [] },
+    { id: 6, name: "Selank 10mg", sku: "SELA-10", aliases: [] },
+    { id: 7, name: "Selank 30mg", sku: "SELA-30", aliases: [] },
+    { id: 8, name: "MT-I 10mg", sku: "MT-1", aliases: ["MT-1 10mg"] },
+  ];
+  const customers = [
+    { id: 10, names: ["Cellora Labs"] },
+    { id: 11, names: ["G3 Peptides"] },
+    { id: 12, names: ["Synthesis Peptides"] },
+  ];
+  const read = (text, sourcePath = null) => match.readCoa({ fileName: "coa.pdf", sourcePath, text, products, customers });
+
+  // Freedom Diagnostics: a blend lists its ingredients, which must not count as separate products.
+  const blend = read(
+    "Certificate of Analysis\nFreedomDiagnosticsTesting.com\nClient: CELLORA LABS\nReceived: 07/22/2026\nReported: 7/25/2026\nLot: KLOW80826\nProduct: KLOW 80mg Purity:\nVial 1: GHK-Cu – 47.82 mg\nKPV – 9.95 mg\nBPC-157 – 6.20 mg",
+  );
+  assert.equal(blend.productId, 1);
+  assert.equal(blend.accountId, 10);
+  assert.equal(blend.coaDate, "2026-07-25");
+  assert.equal(blend.lot, "KLOW80826");
+  assert.equal(blend.laboratory, "Freedom Diagnostics");
+
+  // ILS: the title line names the product, and the strength may be written twice.
+  const ils = read("ILS Laboratories\nCertificate of Analysis\n\nNAD+ - 500mg PASS\nTested for: G3 Peptides\nLot Number: NAD500726\nAnalysis Date: 06/30/2026");
+  assert.equal(ils.productId, 5);
+  assert.equal(ils.accountId, 11);
+  assert.equal(ils.coaDate, "2026-06-30");
+  assert.equal(ils.lot, "NAD500726");
+
+  // Vanguard: the client sits on the line after "Report To:".
+  const vanguard = read(
+    "Vanguard Laboratory\nReport To: Compound: Selank\n\nSynthesis Peptides Amount: 10 mg\nLot Number: SEL1\nDate Released: 11/11/2026\nCertificate of Analysis\nSelank 10 mg",
+  );
+  assert.equal(vanguard.accountId, 12);
+  assert.equal(vanguard.coaDate, "2026-11-11");
+
+  // The same compound at a strength the catalog does not carry is left for the operator.
+  const other = read("Client: CELLORA LABS\nReported: 7/25/2026\nProduct: Selank 40 mg");
+  assert.equal(other.productId, null);
+  assert.ok(other.reasons.some((reason) => /no catalog product has that strength/.test(reason)));
+  // With only one Selank in the catalog, it is still not filed automatically.
+  const oneSelank = match.readCoa({
+    fileName: "coa.pdf",
+    sourcePath: null,
+    text: "Client: CELLORA LABS\nReported: 7/25/2026\nProduct: Selank 40 mg",
+    products: products.filter((p) => p.id !== 7),
+    customers,
+  });
+  assert.equal(oneSelank.productId, null);
+  assert.deepEqual(oneSelank.productCandidates, [6]);
+
+  // The vendor folder stands in for the customer when the PDF text does not name it.
+  const folder = read("Certificate of Analysis\nProduct: MT-1 10mg\nReported: 8/15/2026", "Cellora Labs/Aura.pdf");
+  assert.equal(folder.productId, 8);
+  assert.equal(folder.accountId, 10);
+});
+
 test("a PDF with no text is matched on its file name alone", async () => {
   const blank = await pdfWith([]);
   const result = await inbox.intakeCoa({

@@ -95,7 +95,7 @@ export function findDates(text: string): { date: string; index: number }[] {
 }
 
 const DATE_LABEL =
-  /(report|issue|issued|coa|certificate|analysis|analyzed|analysed|tested|test|release|released|date)\s*(date|on)?\s*[:\-]?/gi;
+  /(reported|report|issued|issue|analys[ie]s|analy[sz]ed|tested|released|release|date)\s*(date|on)?\s*[:\-]?/gi;
 
 /**
  * The COA date: the date written just after a label such as "Report date" or "Tested".
@@ -123,7 +123,15 @@ export function readLot(text: string): string | null {
   return value;
 }
 
+/** The laboratories whose COAs arrive in the vendor folders, recognised by their own names. */
+const KNOWN_LABS: [RegExp, string][] = [
+  [/freedom\s*diagnostics/i, "Freedom Diagnostics"],
+  [/ILS Laboratories/i, "ILS Laboratories"],
+  [/Vanguard Laboratory/i, "Vanguard Laboratory"],
+];
+
 export function readLaboratory(text: string): string | null {
+  for (const [pattern, name] of KNOWN_LABS) if (pattern.test(text)) return name;
   const labelled = /\b(?:laboratory|lab|tested\s+by|analy[sz]ed\s+by)\s*[:\-]\s*([^\n\r]{2,80})/i.exec(text);
   if (labelled) return labelled[1].trim().replace(/\s{2,}.*$/, "") || null;
   // Otherwise the first line that names a laboratory or testing company.
@@ -132,6 +140,53 @@ export function readLaboratory(text: string): string | null {
     if (clean.length >= 3 && clean.length <= 80 && /\b(laborator(y|ies)|labs?|analytics|testing)\b/i.test(clean)) {
       if (!/certificate|analysis|report|results?/i.test(clean)) return clean;
     }
+  }
+  return null;
+}
+
+/**
+ * The product a lab COA names in its own field, for the three layouts in the vendor folders:
+ * "Product: BPC-157 10mg" (Freedom Diagnostics), the title line "NAD+ - 500mg PASS" (ILS), and
+ * "Compound: Selank" with "Amount: 40 mg/30 mL" (Vanguard). Null when none is present.
+ */
+export function readProductField(text: string): string | null {
+  const labelled = /\bProduct:\s*([^\n]+)/i.exec(text);
+  if (labelled) return labelled[1].replace(/\s*Purity:.*$/i, "").trim() || null;
+  const compound = /\bCompound:\s*([^\n]+)/i.exec(text);
+  if (compound) {
+    const amount = /\bAmount:\s*([^\n]+)/i.exec(text)?.[1]?.trim();
+    const name = compound[1].trim();
+    return amount && !/^n\/?a$/i.test(amount) ? `${name} ${amount}` : name;
+  }
+  const lines = text.split(/\r?\n/).map((line) => line.trim());
+  const heading = lines.findIndex((line) => /^certificate of analysis$/i.test(line));
+  if (heading >= 0) {
+    const title = lines.slice(heading + 1).find((line) => line !== "");
+    if (title && /\bPASS$/i.test(title)) return title.replace(/\s*PASS$/i, "").trim();
+  }
+  return null;
+}
+
+/** "10 mg" and "10mg" name the same strength. */
+function closeUnits(value: string): string {
+  return value.replace(/(\d)\s+(mg|mcg|g|ml|iu)\b/gi, "$1$2");
+}
+
+/** "KLOW 80mg", "NAD+ - 500mg" and "Selank 40 mg/30 mL" all lose their strength, leaving the compound. */
+function withoutStrength(value: string): string {
+  return value.replace(/[\s\-–]*\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|iu)\b.*$/i, "").trim();
+}
+
+export function readClientField(text: string): string | null {
+  const labelled = /\b(?:Client|Tested for):\s*([^\n]+)/i.exec(text);
+  if (labelled) return labelled[1].trim() || null;
+  const lines = text.split(/\r?\n/).map((line) => line.trim());
+  const reportTo = lines.findIndex((line) => /^Report To:/i.test(line));
+  if (reportTo >= 0) {
+    const inline = lines[reportTo].replace(/^Report To:\s*/i, "").replace(/\bCompound:.*$/i, "").trim();
+    const next = lines.slice(reportTo + 1).find((line) => line !== "") ?? "";
+    const value = inline || next.replace(/\s*Amount:.*$/i, "");
+    return value.trim() || null;
   }
   return null;
 }
@@ -147,26 +202,55 @@ export function readCoa(input: {
   // The folder and file name are the operator's own labels, so they count as much as the text.
   const where = `${input.sourcePath ?? ""} ${input.fileName.replace(/\.pdf$/i, "")}`;
   const haystack = normalizeForMatch(`${where} ${input.text}`);
+  const productEntries = input.products.map((p) => ({ id: p.id, terms: [p.sku ?? "", p.name ?? "", ...p.aliases] }));
 
-  const productCandidates = findCandidates(
-    haystack,
-    input.products.map((p) => ({ id: p.id, terms: [p.sku ?? "", p.name ?? "", ...p.aliases] })),
-  );
   // A name found in the folder or file name wins over names found only in the text.
   const named = normalizeForMatch(where);
-  const namedProducts = findCandidates(
-    named,
-    input.products.map((p) => ({ id: p.id, terms: [p.sku ?? "", p.name ?? "", ...p.aliases] })),
-  );
-  const products = namedProducts.length === 1 ? namedProducts : productCandidates;
+  const namedProducts = findCandidates(named, productEntries);
+  // Then the product field the lab printed, which keeps a blend's ingredients from counting as
+  // separate products. Only when the COA has no such field is the whole text searched.
+  const field = readProductField(input.text);
+  let products: number[];
+  let strengthDiffers = false;
+  if (namedProducts.length === 1) {
+    products = namedProducts;
+  } else if (field) {
+    products = findCandidates(normalizeForMatch(closeUnits(field)), productEntries);
+    if (products.length === 0) {
+      const compound = withoutStrength(field);
+      const sameCompound =
+        compound.length >= 3
+          ? input.products.filter(
+              (p) => normalizeForMatch(closeUnits(withoutStrength(p.name ?? ""))).trim() === normalizeForMatch(closeUnits(compound)).trim(),
+            )
+          : [];
+      if (sameCompound.length > 0) {
+        products = sameCompound.map((p) => p.id);
+        strengthDiffers = true;
+      }
+    }
+  } else {
+    products = findCandidates(haystack, productEntries);
+  }
   let productId: number | null = null;
-  if (products.length === 1) productId = products[0];
-  else if (products.length === 0) reasons.push("No product name or SKU was found.");
-  else reasons.push("More than one product is named.");
+  if (products.length === 1 && !strengthDiffers) productId = products[0];
+  else if (strengthDiffers) {
+    reasons.push(`The COA is for "${field}", and no catalog product has that strength. Confirm the product.`);
+  } else if (products.length === 0) {
+    reasons.push(field ? `No catalog product matches "${field}".` : "No product name or SKU was found.");
+  } else reasons.push("More than one product is named.");
 
   const customerEntries = input.customers.map((c) => ({ id: c.id, terms: c.names }));
   const namedCustomers = findCandidates(named, customerEntries);
-  const customers = namedCustomers.length === 1 ? namedCustomers : findCandidates(haystack, customerEntries);
+  // The client the lab printed ("Client:", "Tested for:", or "Report To:" on the next line).
+  const client = readClientField(input.text);
+  const clientCustomers = client ? findCandidates(normalizeForMatch(client), customerEntries) : [];
+  const customers =
+    namedCustomers.length === 1
+      ? namedCustomers
+      : clientCustomers.length > 0
+        ? clientCustomers
+        : findCandidates(haystack, customerEntries);
   let accountId: number | null = null;
   if (customers.length === 1) accountId = customers[0];
   else if (customers.length === 0) reasons.push("No customer name was found.");

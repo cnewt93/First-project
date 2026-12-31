@@ -59,7 +59,13 @@ async function matchData(stage: string): Promise<{ products: MatchProduct[]; cus
     [stage],
   );
   return {
-    products: products.map((p) => ({ id: Number(p.id), name: p.name, sku: p.sku, aliases: p.aliases ?? [] })),
+    products: products.map((p) => ({
+      id: Number(p.id),
+      name: p.name,
+      sku: p.sku,
+      // Labs write MT-1 and MT-2 where the catalog uses the Roman numerals MT-I and MT-II.
+      aliases: [...(p.aliases ?? []), ...(p.name && /\bMT-I/i.test(p.name) ? [p.name.replace(/\bMT-II\b/i, "MT-2").replace(/\bMT-I\b/i, "MT-1")] : [])],
+    })),
     customers: customers.map((c) => ({
       id: Number(c.id),
       names: [c.company ?? "", c.contact_name ?? "", c.viewer_name ?? "", ...(c.aliases ?? [])].filter(Boolean),

@@ -79,8 +79,49 @@ export function AdminCoaInbox({
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [outcomes, setOutcomes] = useState<Outcome[]>([]);
   const [notice, setNotice] = useState("");
+  const [dropbox, setDropbox] = useState<{ configured: boolean; folders: { folder: string; vendor: string }[] } | null>(null);
+  const [syncing, setSyncing] = useState(false);
 
   useEffect(() => setItems(initialItems), [initialItems]);
+  useEffect(() => {
+    fetch("/api/admin/coas/dropbox")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((payload) => payload && setDropbox(payload))
+      .catch(() => undefined);
+  }, []);
+
+  // Each call reads a few new files; keep calling until Dropbox has nothing new.
+  async function pullFromDropbox() {
+    setSyncing(true);
+    setNotice("");
+    const total = { filed: 0, held: 0, duplicate: 0, skipped: 0, failed: 0 };
+    const notes: string[] = [];
+    try {
+      for (let round = 0; round < 200; round += 1) {
+        const response = await fetch("/api/admin/coas/dropbox", { method: "POST" }).catch(() => null);
+        const payload = (await response?.json().catch(() => null)) as
+          | { error?: string; filed: number; held: number; duplicate: number; skipped: number; failed: number; remaining: number; notes: string[]; items: InboxItem[] }
+          | null;
+        if (!response?.ok || !payload) {
+          setNotice(payload?.error || "Dropbox could not be read. Try again.");
+          return;
+        }
+        for (const key of ["filed", "held", "duplicate", "skipped", "failed"] as const) total[key] += payload[key];
+        notes.push(...payload.notes);
+        setItems(payload.items);
+        setNotice(
+          `Pulling from Dropbox: ${total.filed} filed, ${total.held} waiting in the inbox, ${total.duplicate} already on file, ${total.skipped} skipped, ${total.failed} failed. ${payload.remaining} left.`,
+        );
+        if (payload.remaining === 0) break;
+      }
+      setNotice(
+        `Dropbox pull finished: ${total.filed} filed, ${total.held} waiting in the inbox, ${total.duplicate} already on file, ${total.skipped} skipped, ${total.failed} failed.${notes.length ? ` ${notes.slice(0, 5).join(" ")}` : ""}`,
+      );
+    } finally {
+      setSyncing(false);
+      router.refresh();
+    }
+  }
 
   const approved = accounts.filter((account) => account.status === "approved");
   const productName = (id: number | null) =>
@@ -166,6 +207,22 @@ export function AdminCoaInbox({
 
   return (
     <div className="mt-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-line bg-gray-50 px-4 py-3">
+        <div className="text-sm">
+          <p className="font-semibold text-heading">Vendor COAs in Dropbox</p>
+          <p className="text-muted">
+            {dropbox
+              ? `Reads new PDFs from ${dropbox.folders.map((entry) => entry.folder.replace(/^\//, "")).join(", ")}. Each folder is that vendor's, and each COA is shown only to that vendor.`
+              : "Checking the Dropbox connection…"}
+          </p>
+          {dropbox && !dropbox.configured ? (
+            <p className="mt-1 text-muted">Dropbox is not connected yet. The three Dropbox secrets need to be added first.</p>
+          ) : null}
+        </div>
+        <button type="button" className="btn btn-sm" disabled={!dropbox?.configured || syncing || progress !== null} onClick={pullFromDropbox}>
+          {syncing ? "Pulling…" : "Pull new COAs from Dropbox"}
+        </button>
+      </div>
       <div
         className={`rounded-[10px] border-2 border-dashed px-5 py-6 text-center transition-colors ${
           dragging ? "border-green-600 bg-green-50" : "border-line-strong bg-gray-50"
