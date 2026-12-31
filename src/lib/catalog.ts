@@ -3,9 +3,10 @@ import type { Product, ProductTest } from "./types";
 
 export type { Product, ProductTest };
 
-type ProductRow = Omit<Product, "tests" | "id" | "price_cents"> & {
+type ProductRow = Omit<Product, "tests" | "id" | "price_cents" | "hidden"> & {
   id: string | number;
   price_cents: string | number | null;
+  hidden: boolean | null;
 };
 
 type TestRow = Omit<ProductTest, "id" | "product_id"> & {
@@ -79,9 +80,10 @@ const SHEET_SKU_ORDER = [
   "VIP-10",
 ];
 
+/** Every product, hidden ones included, for admin. Customers get listVisibleProducts. */
 export async function listProducts(stage: string): Promise<Product[]> {
   const products = await sql<ProductRow>(
-    `select id, name, sku, unit, description, price_cents
+    `select id, name, sku, unit, description, price_cents, hidden
      from products
      where app_stage = $1
      order by id asc`,
@@ -127,8 +129,22 @@ export async function listProducts(stage: string): Promise<Product[]> {
     unit: product.unit,
     description: product.description,
     price_cents: asCents(product.price_cents),
+    hidden: product.hidden === true,
     tests: testsByProduct.get(asId(product.id)) ?? [],
   }));
+}
+
+export async function listVisibleProducts(stage: string): Promise<Product[]> {
+  return (await listProducts(stage)).filter((product) => !product.hidden);
+}
+
+/** Hides or shows one product. False when the product does not exist in this stage. */
+export async function setProductHidden(stage: string, id: number, hidden: boolean): Promise<boolean> {
+  const rows = await sql(
+    "update products set hidden = $1, updated_at = now() where id = $2 and app_stage = $3 returning id",
+    [hidden, id, stage],
+  );
+  return rows.length > 0;
 }
 
 export async function getProduct(stage: string, id: number): Promise<Product | null> {

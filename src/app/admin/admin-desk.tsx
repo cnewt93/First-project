@@ -14,6 +14,7 @@ import { AdminOrders } from "./admin-orders";
 import { AdminCoas } from "./admin-coas";
 import { AdminPrices } from "./admin-prices";
 import { PaymentSettingsForm, WireDetailsReminder } from "./payment-settings";
+import { HiddenChip, HideToggle, hiddenTone, matchesVisibility, VisibilityFilterBar, type VisibilityFilter } from "./product-visibility";
 
 type AdminTab = "products" | "coas" | "prices" | "orders" | "customers" | "access" | "payment";
 
@@ -138,6 +139,8 @@ export function AdminDesk({
   const [editingTestId, setEditingTestId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [productFilter, setProductFilter] = useState<VisibilityFilter>("all");
+  const shownProducts = products.filter((product) => matchesVisibility(product, productFilter));
 
   async function send(url: string, method: string, body?: unknown) {
     setError("");
@@ -293,29 +296,50 @@ export function AdminDesk({
             <p>Tests can be added after a product exists. Test fields stay empty until then.</p>
           </div>
         ) : (
+          <>
+          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <VisibilityFilterBar products={products} value={productFilter} onChange={setProductFilter} />
+            <p className="text-sm text-muted">Hidden products stay here and on past orders, but customers do not see or order them.</p>
+          </div>
+          {shownProducts.length === 0 ? (
+            <p className="mt-4 text-sm text-muted">{productFilter === "hidden" ? "No hidden products." : "Every product is hidden."}</p>
+          ) : null}
           <ul className="desk-list">
-            {products.map((product) => (
-              <li key={product.id} className="desk-item">
+            {shownProducts.map((product) => (
+              <li key={product.id} className={`desk-item ${product.hidden ? "bg-gray-50" : ""}`} data-hidden={product.hidden || undefined}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="font-semibold text-heading">{product.name || "Untitled product"}</p>
+                  <div className={hiddenTone(product)}>
+                    <p className="flex flex-wrap items-center gap-2 font-semibold text-heading">
+                      {product.name || "Untitled product"} <HiddenChip product={product} />
+                    </p>
                     <p className="text-sm text-muted">
-                      {[product.sku, product.unit, product.price_cents === null ? "" : `$${formatMoney(product.price_cents)}`]
+                      {[product.sku, product.unit, product.price_cents === null ? "No price" : `$${formatMoney(product.price_cents)}`]
                         .filter(Boolean)
-                        .join(" · ") || "Details still blank"}
+                        .join(" · ")}
                     </p>
                   </div>
-                  <button
-                    className="btn btn-quiet btn-sm"
-                    type="button"
-                    onClick={() => {
-                      setEditingProductId(product.id);
-                      setProductDraft(draftFromProduct(product));
-                      productForm.current?.scrollIntoView({ block: "nearest" });
-                    }}
-                  >
-                    Edit
-                  </button>
+                  <div className="flex gap-2">
+                    <HideToggle
+                      product={product}
+                      className="btn btn-quiet btn-sm"
+                      onError={setError}
+                      onDone={(hidden) => {
+                        setError("");
+                        setMessage(`${product.name || "Untitled product"} is ${hidden ? "hidden from customers" : "shown to customers again"}.`);
+                      }}
+                    />
+                    <button
+                      className="btn btn-quiet btn-sm"
+                      type="button"
+                      onClick={() => {
+                        setEditingProductId(product.id);
+                        setProductDraft(draftFromProduct(product));
+                        productForm.current?.scrollIntoView({ block: "nearest" });
+                      }}
+                    >
+                      Edit
+                    </button>
+                  </div>
                 </div>
                 <details className="disclosure mt-2">
                   <summary>Tests{product.tests.length ? ` (${product.tests.length})` : ""}</summary>
@@ -379,6 +403,7 @@ export function AdminDesk({
               </li>
             ))}
           </ul>
+          </>
         )}
       </section>
       ) : null}

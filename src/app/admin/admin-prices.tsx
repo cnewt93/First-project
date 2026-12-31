@@ -7,6 +7,7 @@ import type { AccessAccount } from "@/lib/access";
 import type { Product } from "@/lib/types";
 import { formatMoney, parsePriceCents, PRICE_HELP } from "@/lib/validate";
 import { CustomerPicker, type CustomerOption } from "./customer-picker";
+import { HiddenChip, HideToggle, hiddenTone, matchesVisibility, VisibilityFilterBar, type VisibilityFilter } from "./product-visibility";
 
 type CustomPrice = {
   viewer_sub: string;
@@ -138,6 +139,7 @@ function PriceTable({
   const [rowErrors, setRowErrors] = useState<Record<number, string>>({});
   const [search, setSearch] = useState("");
   const [customOnly, setCustomOnly] = useState(false);
+  const [visibility, setVisibility] = useState<VisibilityFilter>("all");
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   // Prices the server just reported. They stand in until the page's own data, `source`, is refreshed.
@@ -175,6 +177,7 @@ function PriceTable({
   const visible = rows.filter((row) => {
     // A cleared custom price stays listed until it is saved.
     if (customOnly && row.saved === null && !row.dirty) return false;
+    if (!matchesVisibility(row.product, visibility)) return false;
     return `${row.product.name ?? ""} ${row.product.sku ?? ""}`.toLowerCase().includes(needle);
   });
   const hiddenDirty = dirtyRows.filter((row) => !visible.includes(row)).length;
@@ -282,6 +285,7 @@ function PriceTable({
       flushSync(() => {
         setSearch("");
         setCustomOnly(false);
+        setVisibility("all");
       });
     }
     focusPrice(id);
@@ -372,7 +376,12 @@ function PriceTable({
       return { tone: "info", text: account ? "Free for this customer." : "Free for every customer without a custom price." };
     }
     if (row.price === null && (!account || row.product.price_cents === null)) {
-      return { tone: "info", text: "No price. Orders for this product will show no amount." };
+      return {
+        tone: "info",
+        text: row.product.hidden
+          ? "No price. Hidden, so customers cannot order it. Show it once it has a price."
+          : "No price. Orders for this product will show no amount.",
+      };
     }
     return null;
   }
@@ -398,6 +407,7 @@ function PriceTable({
             Custom only ({customCount})
           </label>
         ) : null}
+        <VisibilityFilterBar products={products} value={visibility} onChange={setVisibility} />
       </div>
       <p className="mt-3 text-sm text-muted">
         {account
@@ -439,14 +449,22 @@ function PriceTable({
             const canUndo = row.dirty && !row.conflict;
             const tint = row.dirty ? "bg-[#fffaed]" : "";
             const divider = note ? "" : "border-b border-line/70";
+            const muted = hiddenTone(product);
+            const shade = product.hidden && !row.dirty ? "bg-gray-50" : "";
             return (
               <Fragment key={product.id}>
                 <tr
                   data-product={product.sku ?? product.id}
-                  className={`grid grid-cols-2 gap-x-3 sm:grid-cols-4 gap-y-2 px-2 py-3 lg:table-row ${tint} ${divider}`}
+                  data-hidden={product.hidden || undefined}
+                  className={`grid grid-cols-2 gap-x-3 sm:grid-cols-4 gap-y-2 px-2 py-3 lg:table-row ${tint} ${shade} ${divider}`}
                 >
                   <td className="col-span-2 lg:py-1.5 lg:pl-2 lg:pr-3">
-                    <span className="mr-2 font-semibold text-heading">{name}</span>
+                    <span className={`mr-2 font-semibold text-heading ${muted}`}>{name}</span>
+                    {product.hidden ? (
+                      <span className="mr-1">
+                        <HiddenChip product={product} />
+                      </span>
+                    ) : null}
                     {custom ? (
                       <span className="chip chip-approved mr-1 !px-2 !py-0.5 !text-[10px]">Custom</span>
                     ) : null}
@@ -454,11 +472,11 @@ function PriceTable({
                       <span className="chip chip-pending !px-2 !py-0.5 !text-[10px]">Unsaved</span>
                     ) : null}
                   </td>
-                  <td className="text-muted lg:whitespace-nowrap lg:py-1.5 lg:pr-3">
+                  <td className={`text-muted lg:whitespace-nowrap lg:py-1.5 lg:pr-3 ${muted}`}>
                     <span className="lg:hidden">SKU </span>
                     {product.sku || "—"}
                   </td>
-                  <td className="text-muted lg:py-1.5 lg:pr-3">
+                  <td className={`text-muted lg:py-1.5 lg:pr-3 ${muted}`}>
                     <span className="lg:hidden">Unit </span>
                     {product.unit || "—"}
                   </td>
@@ -505,8 +523,17 @@ function PriceTable({
                       </td>
                     </>
                   ) : null}
-                  <td className={`self-end lg:table-cell lg:py-1.5 lg:pr-2 lg:text-right ${account ? "col-span-2" : ""} ${canReset || canUndo ? "" : "hidden"}`}>
+                  <td className={`self-end lg:table-cell lg:py-1.5 lg:pr-2 lg:text-right ${account ? "col-span-2" : ""}`}>
                     <span className="inline-flex gap-1">
+                      <HideToggle
+                        product={product}
+                        className={rowButton}
+                        tabIndex={-1}
+                        onError={(text) => setNotice({ tone: "error", text })}
+                        onDone={(hidden) =>
+                          setNotice({ tone: "ok", text: `${name} is ${hidden ? "hidden from every customer" : "shown to customers again"}.` })
+                        }
+                      />
                       {canReset ? (
                         <button className={rowButton} type="button" tabIndex={-1} disabled={saving} aria-label={`Use catalog price for ${name}`} onClick={() => edit(row, "")}>
                           Use catalog
@@ -521,7 +548,7 @@ function PriceTable({
                   </td>
                 </tr>
                 {note ? (
-                  <tr className={`block border-b border-line/70 px-2 pb-3 lg:table-row ${tint}`}>
+                  <tr className={`block border-b border-line/70 px-2 pb-3 lg:table-row ${tint} ${shade}`}>
                     <td className="block lg:table-cell lg:pb-2 lg:pl-2" colSpan={columns}>
                       <span id={noteId} className={note.tone === "error" ? "text-danger" : "text-muted"}>
                         {note.text}
@@ -552,7 +579,9 @@ function PriceTable({
             ? "No products yet. Add one in Products."
             : customOnly && customCount === 0
               ? "This customer has no custom prices."
-              : "No product matches."}
+              : visibility === "hidden" && !products.some((product) => product.hidden)
+                ? "No hidden products."
+                : "No product matches."}
         </p>
       ) : null}
 

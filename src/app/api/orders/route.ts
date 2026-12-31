@@ -42,6 +42,7 @@ export async function POST(request: Request) {
   }
 
   const stage = dataStage(viewer);
+  // Hidden products are not in this list, so an order for one is refused below.
   const products = await listProductsForViewer(viewer, stage);
   const byId = new Map(products.map((product) => [product.id, product]));
   const lines: { productId: number; quantity: number }[] = [];
@@ -53,7 +54,10 @@ export async function POST(request: Request) {
     const productId = typeof line.productId === "number" ? line.productId : Number(line.productId);
     const quantity = parseQuantity(line.quantity);
     if (!Number.isSafeInteger(productId) || !byId.has(productId) || quantity === null) {
-      return Response.json({ error: "Each line needs a catalog product and a whole quantity." }, { status: 400, headers: noStore });
+      return Response.json(
+        { error: "Each line needs a catalog product and a whole quantity. Reload the catalog if a product is no longer listed." },
+        { status: 400, headers: noStore },
+      );
     }
     lines.push({ productId, quantity });
   }
