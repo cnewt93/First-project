@@ -9,8 +9,9 @@ import {
   dueCents,
   orderTotalCents,
 } from "@/lib/order-status";
-import type { CarrierId, Order, OrderShipment, PaymentMethodId } from "@/lib/types";
+import type { Batch, CarrierId, Order, PaymentMethodId } from "@/lib/types";
 import { formatMoney } from "@/lib/validate";
+import { BatchFields, readDrafts, startDrafts } from "./batch-fields";
 import { usd } from "./order-format";
 
 const inputClass = "input input-sm";
@@ -134,29 +135,44 @@ export function PaymentForm({
 }
 
 export function ShippingForm({
-  shipment,
+  order,
+  batches,
   busy,
   onSave,
   onCancel,
 }: {
-  shipment: OrderShipment | null;
+  order: Order;
+  batches: Batch[];
   busy: boolean;
   onSave: (body: unknown) => Promise<string | null>;
   onCancel: () => void;
 }) {
+  const { shipment } = order;
   const today = chicagoDate(new Date());
   const [carrier, setCarrier] = useState<CarrierId | "">(shipment?.carrier ?? "");
   const [shippedOn, setShippedOn] = useState(shipment?.shipped_on ?? today);
   const [tracking, setTracking] = useState(shipment?.tracking_numbers.join("\n") ?? "");
+  const [drafts, setDrafts] = useState(() => startDrafts(order));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    // Batches are asked for once, when the order is marked shipped. After that they have their own form.
+    const read = shipment ? { lines: [] } : readDrafts(order, batches, drafts);
+    if ("error" in read) {
+      setError(read.error);
+      return;
+    }
     setError("");
     setPending(true);
     const trackingNumbers = tracking.split(/[\n,;]+/).map((entry) => entry.trim()).filter(Boolean);
-    const problem = await onSave({ carrier, shippedOn, trackingNumbers });
+    const problem = await onSave({
+      carrier,
+      shippedOn,
+      trackingNumbers,
+      batches: read.lines.length > 0 ? read.lines : undefined,
+    });
     setPending(false);
     if (problem) setError(problem);
   }
@@ -185,6 +201,21 @@ export function ShippingForm({
         <textarea className={`min-h-20 ${inputClass}`} value={tracking} onChange={(event) => setTracking(event.target.value)} maxLength={2000} autoComplete="off" spellCheck={false} />
         <span className="font-normal text-muted">Leave blank if you do not have one yet. You can add it later.</span>
       </label>
+      {shipment ? null : (
+        <div className="grid min-w-0 gap-2 sm:col-span-2">
+          <p className="font-semibold text-heading">Batch numbers and lid/crimp colors</p>
+          <p className="text-muted">Optional. Leave a batch number blank to add it later.</p>
+          <BatchFields
+            order={order}
+            batches={batches}
+            drafts={drafts}
+            onChange={(next) => {
+              setDrafts(next);
+              setError("");
+            }}
+          />
+        </div>
+      )}
       {error ? <p className="text-danger sm:col-span-2" role="alert">{error}</p> : null}
       <FormButtons label="Save shipping" pending={pending || busy} onCancel={onCancel} />
     </form>

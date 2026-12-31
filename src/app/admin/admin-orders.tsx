@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
+import { batchNumberMatches, colorLabel } from "@/lib/batch-rules";
 import {
   carrierLabel,
   matchesFilter,
@@ -14,7 +15,10 @@ import {
   type OrderFilter,
   type OrderStanding,
 } from "@/lib/order-status";
-import type { Order, OrderShipment } from "@/lib/types";
+import type { Batch, Order, OrderLine, OrderShipment } from "@/lib/types";
+import { AdminBatches } from "./admin-batches";
+import { BatchesForm } from "./batch-fields";
+import { BatchHistory } from "./batch-history";
 import { PaymentForm, ShippingForm } from "./order-forms";
 import { formatDay, formatOrderDate, usd } from "./order-format";
 
@@ -24,6 +28,7 @@ const FILTERS: { id: OrderFilter; label: string; about: string }[] = [
   { id: "paid", label: "Paid", about: "Paid in full, shipped or not." },
   { id: "to-ship", label: "To ship", about: "Not shipped yet, paid or not." },
   { id: "shipped", label: "Shipped", about: "Shipped, paid or not." },
+  { id: "batch-missing", label: "Batch missing", about: "Shipped, with at least one item that has no batch number." },
   { id: "all", label: "All", about: "Every order, including cancelled ones." },
 ];
 
@@ -32,12 +37,14 @@ const primaryButton = "btn btn-sm";
 
 type Send = (path: string, method: "PUT" | "DELETE", body: unknown, done: string) => Promise<string | null>;
 
-export function AdminOrders({ orders }: { orders: Order[] }) {
+export function AdminOrders({ orders, batches }: { orders: Order[]; batches: Batch[] }) {
   const router = useRouter();
+  const [view, setView] = useState<"orders" | "batches">("orders");
+  const [batchQuery, setBatchQuery] = useState("");
   const [filter, setFilter] = useState<OrderFilter>("outstanding");
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<number[]>([]);
-  const [notice, setNotice] = useState<{ text: string; orderId: number } | null>(null);
+  const [notice, setNotice] = useState<{ text: string; orderId: number | null } | null>(null);
   const [refreshing, startRefresh] = useTransition();
 
   const rows = useMemo(() => orders.map((order) => ({ order, standing: orderStanding(order) })), [orders]);
@@ -46,17 +53,36 @@ export function AdminOrders({ orders }: { orders: Order[] }) {
   const visible = found.filter((row) => matchesFilter(row.standing, filter));
   const current = FILTERS.find((entry) => entry.id === filter)!;
   const searching = query.trim() !== "";
-  const noticeHidden = notice !== null && !visible.some((row) => row.order.id === notice.orderId);
+  const batchFound = searching && batches.some((batch) => batchNumberMatches(batch.batch_number, query));
+  const noticeHidden = notice !== null && notice.orderId !== null && !visible.some((row) => row.order.id === notice.orderId);
 
   function toggle(id: number) {
     setOpen((ids) => (ids.includes(id) ? ids.filter((entry) => entry !== id) : [...ids, id]));
   }
 
+  function switchView(next: "orders" | "batches") {
+    setView(next);
+    setNotice(null);
+  }
+
+  function showOrder(id: number) {
+    switchView("orders");
+    setFilter("all");
+    setQuery(`#${id}`);
+    setOpen((ids) => [...new Set([...ids, id])]);
+  }
+
   // Resolves to an error to show beside the control that was used, or null once saved.
-  async function send(orderId: number, path: string, method: "PUT" | "DELETE", body: unknown, done: string) {
+  async function send(
+    orderId: number | null,
+    url: string,
+    method: "PUT" | "PATCH" | "DELETE",
+    body: unknown,
+    done: string,
+  ) {
     setNotice(null);
     try {
-      const response = await fetch(`/api/admin/orders/${orderId}/${path}`, {
+      const response = await fetch(url, {
         method,
         headers: body === undefined ? undefined : { "content-type": "application/json" },
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -76,110 +102,164 @@ export function AdminOrders({ orders }: { orders: Order[] }) {
     return null;
   }
 
+  const noticeBox = (
+    <div className="sticky top-[calc(var(--header-height)+0.75rem)] z-10 mt-5" role="status">
+      {notice ? (
+        <div className="notice notice-success flex flex-wrap items-center justify-between gap-x-4 gap-y-2 shadow-lift">
+          <p>{notice.text}</p>
+          <div className="flex gap-3">
+            {noticeHidden ? (
+              <button
+                className="text-link"
+                type="button"
+                onClick={() => showOrder(notice.orderId!)}
+              >
+                Show order {notice.orderId}
+              </button>
+            ) : null}
+            <button className="text-link" type="button" onClick={() => setNotice(null)}>
+              Dismiss
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+
   return (
     <section className="desk-panel">
-      <h2 className="card-title">Orders</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="card-title">{view === "orders" ? "Orders" : "Batch records"}</h2>
+        <button className={button} type="button" onClick={() => switchView(view === "orders" ? "batches" : "orders")}>
+          {view === "orders" ? `Batch records (${batches.length})` : "Back to orders"}
+        </button>
+      </div>
 
-      <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-        <Tile label="Outstanding" value={summary.counts.outstanding} note="to be paid or shipped" />
-        <Tile
-          label="Owed to you"
-          value={usd(summary.owedCents)}
-          note={summary.owedUnknown > 0 ? `plus ${summary.owedUnknown} with price not set` : "across unpaid orders"}
-        />
-        <Tile
-          label="Not paid"
-          value={summary.counts.unpaid}
-          note={summary.partlyPaid > 0 ? `includes ${summary.partlyPaid} partly paid` : "orders"}
-        />
-        <Tile label="Paid" value={summary.counts.paid} note="orders, in full" />
-        <Tile label="Paid, not shipped" value={summary.paidNotShipped} note="ready to send" />
-        <Tile label="Shipped" value={summary.counts.shipped} note="orders" />
-      </dl>
+      {view === "batches" ? (
+        <>
+          {noticeBox}
+          <AdminBatches
+            batches={batches}
+            orders={orders}
+            query={batchQuery}
+            busy={refreshing}
+            onQuery={setBatchQuery}
+            onOpenOrder={showOrder}
+            onSaveColor={(batch, color) =>
+              send(
+                null,
+                `/api/admin/batches/${batch.id}`,
+                "PATCH",
+                { color, expected: batch.lid_crimp_color },
+                `The color of batch ${batch.batch_number} is saved.`,
+              )
+            }
+          />
+        </>
+      ) : (
+        <>
+          <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+            <Tile label="Outstanding" value={summary.counts.outstanding} note="to be paid or shipped" />
+            <Tile
+              label="Owed to you"
+              value={usd(summary.owedCents)}
+              note={summary.owedUnknown > 0 ? `plus ${summary.owedUnknown} with price not set` : "across unpaid orders"}
+            />
+            <Tile
+              label="Not paid"
+              value={summary.counts.unpaid}
+              note={summary.partlyPaid > 0 ? `includes ${summary.partlyPaid} partly paid` : "orders"}
+            />
+            <Tile label="Paid" value={summary.counts.paid} note="orders, in full" />
+            <Tile label="Paid, not shipped" value={summary.paidNotShipped} note="ready to send" />
+            <Tile label="Shipped" value={summary.counts.shipped} note="orders" />
+          </dl>
 
       <div className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" role="group" aria-label="Filter orders">
-        {FILTERS.map((entry) => (
-          <button
-            key={entry.id}
+            {FILTERS.map((entry) => (
+              <button
+                key={entry.id}
             className="btn btn-quiet btn-sm !px-4"
-            type="button"
-            aria-pressed={filter === entry.id}
-            onClick={() => setFilter(entry.id)}
-          >
-            {entry.label} ({summary.counts[entry.id]})
-          </button>
-        ))}
-      </div>
-      <p className="mt-3 text-sm text-muted">{current.about}</p>
+                type="button"
+                aria-pressed={filter === entry.id}
+                onClick={() => setFilter(entry.id)}
+              >
+                {entry.label} ({summary.counts[entry.id]})
+              </button>
+            ))}
+          </div>
+          <p className="mt-3 text-sm text-muted">{current.about}</p>
 
-      <label className="field mt-5 max-w-md">
-        Search company, contact, order number or tracking number
-        <input
-          className="input input-sm"
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          maxLength={200}
-        />
-      </label>
+          <label className="field mt-5 max-w-md">
+            Search company, contact, order, tracking or batch number
+            <input
+              className="input input-sm"
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              maxLength={200}
+            />
+          </label>
 
-      <div className="sticky top-[calc(var(--header-height)+0.75rem)] z-10 mt-5" role="status">
-        {notice ? (
-          <div className="notice notice-success flex flex-wrap items-center justify-between gap-x-4 gap-y-2 shadow-lift">
-            <p>{notice.text}</p>
-            <div className="flex gap-3">
-              {noticeHidden ? (
+          {searching && (batchFound || (visible.length > 0 && found.length > visible.length)) ? (
+            <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              {visible.length > 0 && found.length > visible.length ? (
+                <button className="text-link" type="button" onClick={() => setFilter("all")}>
+                  Showing {visible.length} of {found.length} matches. Show all {found.length}
+                </button>
+              ) : null}
+              {batchFound ? (
                 <button
                   className="text-link"
                   type="button"
                   onClick={() => {
-                    setFilter("all");
-                    setQuery(`#${notice.orderId}`);
-                    setOpen((ids) => [...new Set([...ids, notice.orderId])]);
+                    setBatchQuery(query.trim());
+                    switchView("batches");
                   }}
                 >
-                  Show order {notice.orderId}
-                </button>
-              ) : null}
-              <button className="text-link" type="button" onClick={() => setNotice(null)}>
-                Dismiss
-              </button>
-            </div>
-          </div>
-        ) : null}
-      </div>
-
-      {visible.length === 0 ? (
-        <div className="empty-panel mt-5 !px-5 !py-10 text-muted">
-          {orders.length === 0 ? (
-            <p>No orders yet. An order appears here when a customer submits one.</p>
-          ) : searching ? (
-            <p>
-              No match for “{query.trim()}” under {current.label}.{" "}
-              {filter !== "all" && found.length > 0 ? (
-                <button className="text-link" type="button" onClick={() => setFilter("all")}>
-                  Show {found.length} under All
+                  See every order with batch “{query.trim()}”
                 </button>
               ) : null}
             </p>
+          ) : null}
+
+          {noticeBox}
+
+          {visible.length === 0 ? (
+        <div className="empty-panel mt-5 !px-5 !py-10 text-muted">
+              {orders.length === 0 ? (
+                <p>No orders yet. An order appears here when a customer submits one.</p>
+              ) : searching ? (
+                <p>
+                  No match for “{query.trim()}” under {current.label}.{" "}
+                  {filter !== "all" && found.length > 0 ? (
+                <button className="text-link" type="button" onClick={() => setFilter("all")}>
+                      Show {found.length} under All
+                    </button>
+                  ) : null}
+                </p>
+              ) : (
+                <p>{filter === "outstanding" ? "Nothing outstanding. Every order is paid and shipped." : `No orders under ${current.label}.`}</p>
+              )}
+            </div>
           ) : (
-            <p>{filter === "outstanding" ? "Nothing outstanding. Every order is paid and shipped." : `No orders under ${current.label}.`}</p>
-          )}
-        </div>
-      ) : (
         <ul className="desk-list mt-5">
-          {visible.map(({ order, standing }) => (
-            <OrderRow
-              key={order.id}
-              order={order}
-              standing={standing}
-              open={open.includes(order.id)}
-              refreshing={refreshing}
-              onToggle={() => toggle(order.id)}
-              send={(path, method, body, done) => send(order.id, path, method, body, done)}
-            />
-          ))}
-        </ul>
+              {visible.map(({ order, standing }) => (
+                <OrderRow
+                  key={order.id}
+                  order={order}
+                  standing={standing}
+                  open={open.includes(order.id)}
+                  refreshing={refreshing}
+                  batches={batches}
+                  query={query}
+                  onToggle={() => toggle(order.id)}
+                  send={(path, method, body, done) => send(order.id, `/api/admin/orders/${order.id}/${path}`, method, body, done)}
+                />
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </section>
   );
@@ -222,6 +302,7 @@ function StandingLabels({ order, standing }: { order: Order; standing: OrderStan
       ) : (
         <Label tone="todo">Not shipped</Label>
       )}
+      {standing.batchMissing ? <Label tone="part">Batch missing</Label> : null}
     </>
   );
 }
@@ -231,17 +312,24 @@ function OrderRow({
   standing,
   open,
   refreshing,
+  batches,
+  query,
   onToggle,
   send,
 }: {
   order: Order;
   standing: OrderStanding;
   open: boolean;
+  batches: Batch[];
+  query: string;
   refreshing: boolean;
   onToggle: () => void;
   send: Send;
 }) {
   const detailId = `order-${order.id}-details`;
+  const matched = order.lines
+    .map((line) => ({ ...line, batches: line.batches.filter((batch) => batchNumberMatches(batch.batch_number, query)) }))
+    .filter((line) => line.batches.length > 0);
   const owes = !standing.cancelled && standing.owedCents !== 0;
   return (
     <li className="min-w-0 rounded-[10px] border border-line">
@@ -282,10 +370,32 @@ function OrderRow({
           <TrackingNumbers shipment={order.shipment} />
         </div>
       ) : null}
+      {matched.length > 0 ? (
+        <ul className="space-y-1 px-4 pb-4 pl-11 text-sm" aria-label={`Matching batches on order ${order.id}`}>
+          {matched.map((line) => (
+            <li key={line.id}>
+              {line.product_name || "Untitled product"}
+              <LineBatches line={line} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <div id={detailId} hidden={!open}>
-        {open ? <OrderDetails order={order} standing={standing} refreshing={refreshing} send={send} /> : null}
+        {open ? <OrderDetails order={order} batches={batches} standing={standing} refreshing={refreshing} send={send} /> : null}
       </div>
     </li>
+  );
+}
+
+function LineBatches({ line }: { line: OrderLine }) {
+  return (
+    <ul className="text-muted">
+      {line.batches.map((batch) => (
+        <li key={batch.batch_id} className="[overflow-wrap:anywhere]">
+          Batch {batch.batch_number} · {colorLabel(batch.lid_crimp_color)} · Quantity {batch.quantity}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -326,29 +436,33 @@ function CopyButton({ value }: { value: string }) {
     }
     setTimeout(() => setState("idle"), 2000);
   }
+  const label = state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : "Copy";
   return (
-    <button className="btn btn-quiet !min-h-8 !px-3 !py-1 !text-xs" type="button" aria-label={`Copy tracking number ${value}`} onClick={copy}>
-      <span aria-live="polite">{state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : "Copy"}</span>
+    <button className="btn btn-quiet !min-h-8 !px-3 !py-1 !text-xs" type="button" aria-label={`${label}: tracking number ${value}`} onClick={copy}>
+      <span aria-live="polite">{label}</span>
     </button>
   );
 }
 
 function OrderDetails({
   order,
+  batches,
   standing,
   refreshing,
   send,
 }: {
   order: Order;
+  batches: Batch[];
   standing: OrderStanding;
   refreshing: boolean;
   send: Send;
 }) {
-  const [editing, setEditing] = useState<"payment" | "shipping" | null>(null);
+  const [editing, setEditing] = useState<"payment" | "shipping" | "batches" | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
   const { payment, shipment } = order;
   const name = `Order ${order.id}`;
 
-  async function save(path: "payment" | "shipping", body: unknown, done: string) {
+  async function save(path: "payment" | "shipping" | "batches", body: unknown, done: string) {
     const error = await send(path, "PUT", body, done);
     if (!error) setEditing(null);
     return error;
@@ -364,6 +478,12 @@ function OrderDetails({
               <span>
                 {line.quantity} × {line.product_name || "Untitled product"}
                 {line.sku ? <span className="text-muted"> · {line.sku}</span> : null}
+                {line.batches.length > 0 ? (
+                  <LineBatches line={line} />
+                ) : (
+                  <span className="block text-muted">No batch number</span>
+                )}
+                {unassigned(line) > 0 ? <span className="block text-[#6b4e00]">{unassigned(line)} without a batch number</span> : null}
               </span>
               <span className="num shrink-0">
                 {line.unit_price_cents === null ? "Price not set" : usd(line.unit_price_cents * line.quantity)}
@@ -371,6 +491,15 @@ function OrderDetails({
             </li>
           ))}
         </ul>
+        {standing.cancelled || editing === "batches" ? null : (
+          <button className={`mt-3 ${button}`} type="button" disabled={refreshing} onClick={() => setEditing("batches")}>
+            {order.lines.some((line) => line.batches.length > 0) ? "Edit batch numbers" : "Add batch numbers"}
+          </button>
+        )}{" "}
+        <button className={`mt-3 ${button}`} type="button" aria-expanded={showHistory} onClick={() => setShowHistory(!showHistory)}>
+          {showHistory ? "Hide batch history" : "Batch history"}
+        </button>
+        {showHistory ? <BatchHistory url={`/api/admin/orders/${order.id}/batches`} version={order} /> : null}
       </div>
 
       <div className="space-y-4">
@@ -385,6 +514,19 @@ function OrderDetails({
           <p className="mt-2 whitespace-pre-wrap [overflow-wrap:anywhere]">{order.notes || "None"}</p>
         </div>
       </div>
+
+      {editing === "batches" && !standing.cancelled ? (
+        <section className="min-w-0 rounded-[10px] border border-line bg-gray-50 p-4 sm:p-5 lg:col-span-2" aria-label={`${name} batch numbers`}>
+          <h3 className="text-[15px] font-semibold text-heading">Batch numbers and lid/crimp colors</h3>
+          <BatchesForm
+            order={order}
+            batches={batches}
+            busy={refreshing}
+            onCancel={() => setEditing(null)}
+            onSave={(body) => save("batches", body, `${name} batch numbers are saved.`)}
+          />
+        </section>
+      ) : null}
 
       <section className="min-w-0 rounded-[10px] border border-line bg-gray-50 p-4 sm:p-5" aria-label={`${name} payment`}>
         <h3 className="text-[15px] font-semibold text-heading">Payment</h3>
@@ -440,7 +582,8 @@ function OrderDetails({
         )}
         {standing.cancelled ? null : editing === "shipping" ? (
           <ShippingForm
-            shipment={shipment}
+            order={order}
+            batches={batches}
             busy={refreshing}
             onCancel={() => setEditing(null)}
             onSave={(body) => save("shipping", body, shipment ? `${name} shipping is updated.` : `${name} is marked shipped.`)}
@@ -487,6 +630,12 @@ function OrderDetails({
       </div>
     </div>
   );
+}
+
+// Only for a line that has some batches: a line with none already says so.
+function unassigned(line: OrderLine): number {
+  if (line.batches.length === 0) return 0;
+  return line.quantity - line.batches.reduce((sum, batch) => sum + batch.quantity, 0);
 }
 
 function Detail({ label, value }: { label: string; value: string }) {

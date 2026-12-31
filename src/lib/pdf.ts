@@ -109,13 +109,13 @@ async function writeLines(order: Order, title: string, extra: string[]): Promise
   let page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
   let y = 740;
 
-  const draw = (text: string, size: number, useBold = false) => {
+  const draw = (text: string, size: number, useBold = false, indent = 0) => {
     if (y < 56) {
       page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
       y = 740;
     }
     page.drawText(text.slice(0, 110), {
-      x: MARGIN,
+      x: MARGIN + indent,
       y,
       size,
       font: useBold ? bold : font,
@@ -146,6 +146,13 @@ async function writeLines(order: Order, title: string, extra: string[]): Promise
     const sku = line.sku?.trim() ? `SKU ${line.sku.trim()}` : "";
     const label = [lineName(line), sku].filter(Boolean).join(" · ");
     draw(`${line.quantity}${unit}  ${label}  ${priceText}`, 11);
+    const batches = line.batches.map(
+      (batch) =>
+        `Batch ${batch.batch_number}  ·  Lid/crimp: ${batch.lid_crimp_color ?? "color not set"}  ·  Qty ${batch.quantity}`,
+    );
+    for (const text of batches.length > 0 ? batches : ["Batch: not recorded"]) {
+      for (const part of wrapText(text, font, 10, CONTENT_RIGHT - MARGIN - 18)) draw(part, 10, false, 18);
+    }
   }
   const total = orderTotalCents(order);
   y -= 6;

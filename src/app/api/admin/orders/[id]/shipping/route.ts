@@ -1,4 +1,7 @@
 import { dataStage, noStore, requireAdmin } from "@/lib/auth";
+import { parseLineBatches } from "@/lib/batch-rules";
+import { BatchProblem, saveLineBatches } from "@/lib/batches";
+import { transaction } from "@/lib/db";
 import { chicagoDate, parseShipment } from "@/lib/order-status";
 import { clearOrderRecord, saveShipment } from "@/lib/orders";
 import { openOrder } from "../open-order";
@@ -21,8 +24,23 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   if ("error" in shipment) {
     return Response.json({ error: shipment.error }, { status: 400, headers: noStore });
   }
-  if (!(await saveShipment(stage, order.id, shipment))) {
-    return Response.json({ error: "This order changed. Reload the page and try again." }, { status: 409, headers: noStore });
+  // Batches are optional, and saved with the shipment or not at all.
+  const changes = body.batches === undefined ? [] : parseLineBatches(body.batches);
+  if ("error" in changes) {
+    return Response.json({ error: changes.error }, { status: 400, headers: noStore });
+  }
+  try {
+    await transaction(async (query) => {
+      if (changes.length > 0) {
+        await saveLineBatches(query, { stage, orderId: order.id, by: viewer.email, changes });
+      }
+      if (!(await saveShipment(stage, order.id, shipment, query))) {
+        throw new BatchProblem(409, "This order changed. Reload the page and try again.");
+      }
+    });
+  } catch (error) {
+    if (!(error instanceof BatchProblem)) throw error;
+    return Response.json({ error: error.message }, { status: error.status, headers: noStore });
   }
   return Response.json({ ok: true }, { headers: noStore });
 }
