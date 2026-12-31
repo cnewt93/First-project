@@ -6,7 +6,7 @@ Wholesale catalog and order desk. Products, SKUs, and prices come from the catal
 
 - Counterparty catalog and order form (company, contact, quantities)
 - Admin screens to add or edit products, prices, and tests
-- Hide or show a product from Admin, then Products or Prices (filter All, Visible or Hidden). A hidden product leaves the catalog, the order form and customers' COAs, and new orders for it are refused. Past orders, invoices and batches still show it. Products added from the retail site (migration 016) start hidden with no price until they are priced and shown.
+- Hide or show a product from Admin, then Products or Prices (filter All, Visible or Hidden). A hidden product leaves the catalog, the order form and customers' COAs, and new orders for it are refused. Past orders, invoices and batches still show it. Products added from the retail site (migration 017) start hidden with no price until they are priced and shown.
 - Order review, invoice generation, and PDF fulfillment export
 - Orders desk showing what is outstanding, unpaid, paid and shipped, with payments, carriers and tracking numbers recorded by the operator
 - Batch numbers with lid/crimp colors on order lines, with an edit history, batch search, and a record of batches per product

@@ -18,7 +18,7 @@ const customer = { kind: "customer", sub, stage, name: "Test customer", email: "
 await sql("insert into access_accounts (app_stage, viewer_sub, status) values ($1, $2, 'approved')", [stage, sub]);
 
 // sql() runs one statement at a time, and no statement in this file holds a semicolon.
-const statements = (await readFile("migrations/016_hidden_products_retail.sql", "utf8"))
+const statements = (await readFile("migrations/017_hidden_products_retail.sql", "utf8"))
   .split(";\n")
   .filter((part) => part.replace(/--.*$/gm, "").trim() !== "");
 const runMigration = async () => {
