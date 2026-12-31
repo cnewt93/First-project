@@ -1,4 +1,4 @@
-import { dataStage, isAdmin, noStore, type VerifiedViewer } from "./auth";
+import { dataStage, isAdmin, noStore, type SiteViewer } from "./auth";
 import { sql } from "./db";
 
 export type AccessStatus = "pending" | "approved" | "denied";
@@ -134,13 +134,13 @@ export async function setAccessStatus(
   return rows[0] ? mapAccount(rows[0]) : null;
 }
 
-export async function viewerCanUseCatalog(viewer: VerifiedViewer): Promise<boolean> {
+export async function viewerCanUseCatalog(viewer: SiteViewer): Promise<boolean> {
   if (isAdmin(viewer)) return true;
   const account = await getAccessAccount(dataStage(viewer), viewer.sub);
   return account?.status === "approved";
 }
 
-export async function requireCatalogAccess(viewer: VerifiedViewer): Promise<Response | null> {
+export async function requireCatalogAccess(viewer: SiteViewer): Promise<Response | null> {
   if (await viewerCanUseCatalog(viewer)) return null;
   return Response.json(
     { error: "Catalog access needs approval." },

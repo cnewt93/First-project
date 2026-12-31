@@ -1,13 +1,14 @@
-import { headers } from "next/headers";
 import Link from "next/link";
 import { getAccessAccount, viewerCanUseCatalog } from "@/lib/access";
-import { dataStage, isAdmin, viewerFromHeaders } from "@/lib/auth";
+import { dataStage, isAdmin } from "@/lib/auth";
+import { siteViewerForPage } from "@/lib/customer-session";
 import { AccessRequest } from "./access-request";
+import { CustomerRegister } from "./customer-register";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const viewer = await viewerFromHeaders(await headers());
+  const viewer = await siteViewerForPage();
   const stage = viewer ? dataStage(viewer) : null;
   const approved = viewer ? await viewerCanUseCatalog(viewer) : false;
   const account = viewer && stage && !isAdmin(viewer) ? await getAccessAccount(stage, viewer.sub) : null;
@@ -30,9 +31,14 @@ export default async function HomePage() {
             </Link>
           ) : (
             <a className="rounded-lg bg-accent px-4 py-2 text-accent-ink" href="#register">
-              Register for access
+              {account ? "View registration" : "Register for access"}
             </a>
           )}
+          {!viewer ? (
+            <Link className="rounded-lg border border-line px-4 py-2" href="/login">
+              Log in
+            </Link>
+          ) : null}
         </div>
       </section>
 
@@ -53,31 +59,7 @@ export default async function HomePage() {
 
       <section id="register" className="scroll-mt-6">
         {!viewer ? (
-          <div className="rounded-2xl border border-line bg-card p-6">
-            <p className="text-sm text-muted">Registration</p>
-            <h2 className="mt-1 text-2xl font-semibold">Create a wholesale account</h2>
-            <p className="mt-3 max-w-2xl text-muted">
-              Sign in, then register the company and contact. That registration is the account request. The catalog opens after approval.
-            </p>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <label className="grid gap-1 text-sm">
-                Company
-                <input className="rounded-lg border border-line bg-paper px-3 py-2" disabled />
-              </label>
-              <label className="grid gap-1 text-sm">
-                Contact
-                <input className="rounded-lg border border-line bg-paper px-3 py-2" disabled />
-              </label>
-              <label className="grid gap-1 text-sm">
-                Email
-                <input className="rounded-lg border border-line bg-paper px-3 py-2" disabled />
-              </label>
-              <label className="grid gap-1 text-sm">
-                Phone
-                <input className="rounded-lg border border-line bg-paper px-3 py-2" disabled />
-              </label>
-            </div>
-          </div>
+          <CustomerRegister />
         ) : isAdmin(viewer) ? (
           <div className="rounded-2xl border border-line bg-card p-6">
             <p className="text-sm text-muted">Registration</p>
@@ -107,6 +89,7 @@ export default async function HomePage() {
             viewerName={viewer.name}
             viewerEmail={viewer.email}
             simulated={viewer.simulated}
+            emailLocked={viewer.kind === "customer"}
           />
         )}
       </section>
