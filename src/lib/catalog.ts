@@ -29,6 +29,56 @@ function asDate(value: string | Date | null): string | null {
   return String(value).slice(0, 10);
 }
 
+const SHEET_SKU_ORDER = [
+  "SAM-10",
+  "SAM-50",
+  "AOD-9604",
+  "ARA-290",
+  "BPC-10",
+  "BPC-TB-20",
+  "CAG-10",
+  "CJC-1295",
+  "DSIP-10",
+  "EPIT-10",
+  "EPIT-50",
+  "GHK-50",
+  "GLOW-70",
+  "GLUT-1500",
+  "IPA-10",
+  "KISS",
+  "KLOW",
+  "KPV-10",
+  "LL-37",
+  "MOTS-10",
+  "MOTSC-40",
+  "MT-1",
+  "MT-2",
+  "NAD-500",
+  "OXYT-2",
+  "PHOS-100",
+  "PT141-10",
+  "RETA-10",
+  "RETA-20",
+  "RETA-36",
+  "SELA-10",
+  "SELA-30",
+  "SEMA-10",
+  "SEMA-20",
+  "SERM-10",
+  "SS-10",
+  "SS-50",
+  "SX-10",
+  "SX-30",
+  "TA1-10",
+  "TB500-10",
+  "TESA-10",
+  "TRZ-10",
+  "TRZ-15",
+  "TRZ-30",
+  "TRZ-60",
+  "VIP-10",
+];
+
 export async function listProducts(stage: string): Promise<Product[]> {
   const products = await sql<ProductRow>(
     `select id, name, sku, unit, description, price_cents
@@ -37,6 +87,17 @@ export async function listProducts(stage: string): Promise<Product[]> {
      order by id asc`,
     [stage],
   );
+  const rank = new Map(SHEET_SKU_ORDER.map((sku, index) => [sku, index]));
+  products.sort((left, right) => {
+    const leftRank = left.sku ? rank.get(left.sku) : undefined;
+    const rightRank = right.sku ? rank.get(right.sku) : undefined;
+    if (leftRank !== undefined && rightRank !== undefined && leftRank !== rightRank) {
+      return leftRank - rightRank;
+    }
+    if (leftRank !== undefined && rightRank === undefined) return -1;
+    if (leftRank === undefined && rightRank !== undefined) return 1;
+    return asId(left.id) - asId(right.id);
+  });
   const tests = await sql<TestRow>(
     `select id, product_id, name, laboratory, result, tested_on, notes
      from product_tests

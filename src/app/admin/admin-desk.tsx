@@ -124,7 +124,7 @@ export function AdminDesk({
 
       <section className="rounded-2xl border border-line bg-card p-5">
         <h2 className="text-xl font-semibold">Products and prices</h2>
-        <p className="mt-2 text-sm text-muted">Fields start empty. Nothing is prefilled.</p>
+        <p className="mt-2 text-sm text-muted">Edit a listed product, or add another with empty fields. Tests stay empty until they are added.</p>
         <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={saveProduct}>
           <label className="grid gap-1 text-sm">
             Product name

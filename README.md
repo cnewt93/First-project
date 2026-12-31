@@ -1,6 +1,6 @@
 # Wholesale orders
 
-Shell for a wholesale catalog and order desk. The catalog starts empty. Products, prices, and tests are added later in the admin screens.
+Wholesale catalog and order desk. Products, SKUs, and prices come from the catalog. Test fields stay empty until they are added in admin.
 
 ## What is ready
 
@@ -11,8 +11,6 @@ Shell for a wholesale catalog and order desk. The catalog starts empty. Products
 
 ## What is left to fill in
 
-- Product names, SKUs, units, and descriptions
-- Wholesale prices
 - Test records
 - Orders from counterparties
 
