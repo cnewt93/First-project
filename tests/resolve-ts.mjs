@@ -4,7 +4,8 @@ import { registerHooks } from "node:module";
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    const fromApp = context.parentURL?.includes("/src/") && /^\.\.?\/[^.]+$/.test(specifier);
+    const parent = context.parentURL ?? "";
+    const fromApp = parent.includes("/src/") && !parent.includes("/node_modules/") && /^\.\.?\/[^.]+$/.test(specifier);
     return nextResolve(fromApp ? `${specifier}.ts` : specifier, context);
   },
 });
