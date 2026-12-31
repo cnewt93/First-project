@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AccessAccount } from "@/lib/access";
-import type { Customer, Order, Product, ProductTest } from "@/lib/types";
+import type { Batch, Customer, Order, Product, ProductTest } from "@/lib/types";
 import { formatMoney } from "@/lib/validate";
 import type { PaymentSettings } from "@/lib/payment-methods";
 import { AdminAccess } from "./admin-access";
@@ -61,6 +61,7 @@ function draftFromTest(test: ProductTest): TestDraft {
 export function AdminDesk({
   products,
   orders,
+  batches,
   customers,
   accounts,
   customPrices,
@@ -70,6 +71,7 @@ export function AdminDesk({
 }: {
   products: Product[];
   orders: Order[];
+  batches: Batch[];
   customers: Customer[];
   accounts: AccessAccount[];
   customPrices: CustomPrice[];
@@ -368,7 +370,7 @@ export function AdminDesk({
       </section>
       ) : null}
 
-      {tab === "orders" ? <AdminOrders orders={orders} /> : null}
+      {tab === "orders" ? <AdminOrders orders={orders} batches={batches} /> : null}
 
       {tab === "access" ? (
         <AdminAccess accounts={accounts} send={send} setMessage={setMessage} onSetPrices={openPrices} />

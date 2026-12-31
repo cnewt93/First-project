@@ -1,6 +1,7 @@
 import type { ShipTo } from "./address-format";
-import { sql } from "./db";
-import type { CarrierId, Order, OrderLine, OrderPayment, OrderShipment, PaymentMethodId } from "./types";
+import { batchesByLine } from "./batches";
+import { sql, type Query } from "./db";
+import type { CarrierId, LineBatch, Order, OrderLine, OrderPayment, OrderShipment, PaymentMethodId } from "./types";
 
 export type { Order, OrderLine };
 export { orderTotalCents } from "./order-status";
@@ -62,7 +63,7 @@ function asCents(value: string | number | null): number | null {
   return Number(value);
 }
 
-function mapLine(line: LineRow): OrderLine {
+function mapLine(line: LineRow, batches: Map<number, LineBatch[]>): OrderLine {
   return {
     id: Number(line.id),
     product_id: asId(line.product_id),
@@ -71,6 +72,7 @@ function mapLine(line: LineRow): OrderLine {
     unit: line.unit,
     quantity: Number(line.quantity),
     unit_price_cents: asCents(line.unit_price_cents),
+    batches: batches.get(Number(line.id)) ?? [],
   };
 }
 
@@ -115,12 +117,12 @@ function mapOrder(order: OrderRow, lines: OrderLine[]): Order {
   };
 }
 
-function groupLines(lines: LineRow[]): Map<number, OrderLine[]> {
+function groupLines(lines: LineRow[], batches: Map<number, LineBatch[]>): Map<number, OrderLine[]> {
   const linesByOrder = new Map<number, OrderLine[]>();
   for (const line of lines) {
     const orderId = Number(line.order_id);
     const list = linesByOrder.get(orderId) ?? [];
-    list.push(mapLine(line));
+    list.push(mapLine(line, batches));
     linesByOrder.set(orderId, list);
   }
   return linesByOrder;
@@ -144,7 +146,7 @@ export async function listOrders(stage: string): Promise<Order[]> {
      order by l.id asc`,
     [stage],
   );
-  const linesByOrder = groupLines(lines);
+  const linesByOrder = groupLines(lines, await batchesByLine(stage));
   return orders.map((order) => mapOrder(order, linesByOrder.get(Number(order.id)) ?? []));
 }
 
@@ -165,7 +167,8 @@ export async function listOrdersSubmittedBy(stage: string, viewerSub: string, li
      order by id asc`,
     [orders.map((order) => Number(order.id))],
   );
-  const linesByOrder = groupLines(lines);
+  // Batch numbers are an operator record and are not shown in the customer's history.
+  const linesByOrder = groupLines(lines, new Map());
   return orders.map((order) => mapOrder(order, linesByOrder.get(Number(order.id)) ?? []));
 }
 
@@ -180,7 +183,8 @@ export async function getOrder(stage: string, id: number): Promise<Order | null>
      order by id asc`,
     [id],
   );
-  return mapOrder(order, lines.map(mapLine));
+  const batches = await batchesByLine(stage, id);
+  return mapOrder(order, lines.map((line) => mapLine(line, batches)));
 }
 
 // Each write below is one statement that checks the stage itself, and returns false when
@@ -204,8 +208,13 @@ export async function savePayment(stage: string, id: number, payment: OrderPayme
   return rows.length > 0;
 }
 
-export async function saveShipment(stage: string, id: number, shipment: OrderShipment): Promise<boolean> {
-  const rows = await sql(
+export async function saveShipment(
+  stage: string,
+  id: number,
+  shipment: OrderShipment,
+  query: Query = sql,
+): Promise<boolean> {
+  const rows = await query(
     `insert into order_shipments (order_id, carrier, shipped_on, tracking_numbers)
      select o.id, $3::text, $4::date, $5::text[]
      from orders o

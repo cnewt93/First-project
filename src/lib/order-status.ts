@@ -1,5 +1,6 @@
 // Payment and shipping rules for the Orders desk. Safe to import in client components: it
 // reads no database.
+import { batchNumberMatches, isMissingBatches } from "./batch-rules";
 import { cryptoAmounts } from "./payment-methods";
 import type { CarrierId, Order, OrderPayment, OrderShipment, PaymentMethodId } from "./types";
 
@@ -63,19 +64,22 @@ export type OrderStanding = {
   // Still to be collected. Null when a line has no price, so the amount is unknown.
   owedCents: number | null;
   overpaidCents: number;
+  // Shipped, with at least one line that has no batch number recorded.
+  batchMissing: boolean;
 };
 
 export function orderStanding(order: Order): OrderStanding {
   const totalCents = orderTotalCents(order);
   const cancelled = order.status === "cancelled";
   const shipped = order.shipment !== null;
+  const batchMissing = shipped && !cancelled && isMissingBatches(order);
   const payment = order.payment;
   if (!payment) {
-    return { cancelled, totalCents, payment: "unpaid", shipped, owedCents: totalCents, overpaidCents: 0 };
+    return { cancelled, totalCents, payment: "unpaid", shipped, owedCents: totalCents, overpaidCents: 0, batchMissing };
   }
   const due = payment.due_cents ?? (totalCents === null ? null : dueCents(totalCents, payment.method));
   if (due === null) {
-    return { cancelled, totalCents, payment: "partial", shipped, owedCents: null, overpaidCents: 0 };
+    return { cancelled, totalCents, payment: "partial", shipped, owedCents: null, overpaidCents: 0, batchMissing };
   }
   const owedCents = Math.max(0, due - payment.amount_cents);
   return {
@@ -85,10 +89,11 @@ export function orderStanding(order: Order): OrderStanding {
     shipped,
     owedCents,
     overpaidCents: Math.max(0, payment.amount_cents - due),
+    batchMissing,
   };
 }
 
-export type OrderFilter = "outstanding" | "unpaid" | "paid" | "to-ship" | "shipped" | "all";
+export type OrderFilter = "outstanding" | "unpaid" | "paid" | "to-ship" | "shipped" | "batch-missing" | "all";
 
 export function matchesFilter(standing: OrderStanding, filter: OrderFilter): boolean {
   if (filter === "all") return true;
@@ -105,6 +110,8 @@ export function matchesFilter(standing: OrderStanding, filter: OrderFilter): boo
       return !standing.shipped;
     case "shipped":
       return standing.shipped;
+    case "batch-missing":
+      return standing.batchMissing;
   }
 }
 
@@ -119,7 +126,7 @@ export type OrderSummary = {
 
 export function summarizeOrders(standings: OrderStanding[]): OrderSummary {
   const summary: OrderSummary = {
-    counts: { outstanding: 0, unpaid: 0, paid: 0, "to-ship": 0, shipped: 0, all: 0 },
+    counts: { outstanding: 0, unpaid: 0, paid: 0, "to-ship": 0, shipped: 0, "batch-missing": 0, all: 0 },
     owedCents: 0,
     partlyPaid: 0,
     paidNotShipped: 0,
@@ -149,6 +156,7 @@ export function matchesSearch(order: Order, query: string): boolean {
   if (orderNumber && Number(orderNumber[1]) === order.id) return true;
   const words = [order.company, order.contact_name, order.contact_email];
   if (words.some((value) => value?.toLowerCase().includes(text))) return true;
+  if (order.lines.some((line) => line.batches.some((batch) => batchNumberMatches(batch.batch_number, text)))) return true;
   // Tracking and phone numbers are typed with and without spaces. A few digits would match
   // nearly every one of them, so "12" finds order 12 only.
   const code = compact(text);
