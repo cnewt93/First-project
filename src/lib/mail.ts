@@ -16,11 +16,27 @@ function money(cents: number | null): string {
   return cents === null ? "price not set" : `$${(cents / 100).toFixed(2)}`;
 }
 
-export async function sendOrderReviewEmail(order: ReviewOrder): Promise<"sent" | "skipped" | "failed"> {
+type MailResult = "sent" | "skipped" | "failed";
+
+async function sendReviewEmail(subject: string, text: string): Promise<MailResult> {
   const user = process.env.GMAIL_USER?.trim() ?? "";
   const pass = process.env.GMAIL_APP_PASSWORD?.trim() ?? "";
   if (user === "" || pass === "") return "skipped";
+  try {
+    const transport = nodemailer.createTransport({
+      host: "smtp.gmail.com",
+      port: 465,
+      secure: true,
+      auth: { user, pass },
+    });
+    await transport.sendMail({ from: user, to: REVIEW_EMAIL, subject, text });
+    return "sent";
+  } catch {
+    return "failed";
+  }
+}
 
+export async function sendOrderReviewEmail(order: ReviewOrder): Promise<MailResult> {
   const lines = order.lines
     .map((line) => `${line.quantity} x ${line.name || "Untitled product"}${line.sku ? ` (${line.sku})` : ""} · ${money(line.unitPriceCents)}`)
     .join("\n");
@@ -43,21 +59,33 @@ export async function sendOrderReviewEmail(order: ReviewOrder): Promise<"sent" |
     .filter((line) => line !== "")
     .join("\n");
 
-  try {
-    const transport = nodemailer.createTransport({
-      host: "smtp.gmail.com",
-      port: 465,
-      secure: true,
-      auth: { user, pass },
-    });
-    await transport.sendMail({
-      from: user,
-      to: REVIEW_EMAIL,
-      subject: `Wholesale order ${order.id} needs review`,
-      text,
-    });
-    return "sent";
-  } catch {
-    return "failed";
-  }
+  return sendReviewEmail(`Wholesale order ${order.id} needs review`, text);
+}
+
+export type ReviewRegistration = {
+  company: string;
+  contactName: string;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  note: string | null;
+};
+
+// The visitor wrote every value here. Keeping each on one line stops one from posing as another.
+function oneLine(value: string | null): string {
+  return (value ?? "").replace(/\s+/g, " ").trim();
+}
+
+export async function sendRegistrationReviewEmail(registration: ReviewRegistration): Promise<MailResult> {
+  const text = [
+    `A wholesale registration is waiting for approval.`,
+    ``,
+    `Company: ${oneLine(registration.company)}`,
+    `Contact: ${oneLine(registration.contactName)}`,
+    `Email (not verified): ${oneLine(registration.contactEmail) || "none"}`,
+    `Phone: ${oneLine(registration.contactPhone) || "none"}`,
+    `Note: ${oneLine(registration.note) || "none"}`,
+    ``,
+    `Open Admin, then Access, to approve or deny it.`,
+  ].join("\n");
+  return sendReviewEmail("Wholesale registration needs review", text);
 }

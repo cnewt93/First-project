@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
+import type { AccessAccount } from "@/lib/access";
 import type { Product } from "@/lib/types";
 import { formatMoney } from "@/lib/validate";
 import type { PaymentMethods as Methods } from "@/lib/payment-methods";
@@ -10,15 +11,17 @@ export function CatalogOrder({
   products,
   viewerName,
   simulated,
+  account,
 }: {
   products: Product[];
   viewerName: string;
   simulated: boolean;
+  account: AccessAccount | null;
 }) {
-  const [company, setCompany] = useState("");
-  const [contactName, setContactName] = useState("");
-  const [contactEmail, setContactEmail] = useState("");
-  const [contactPhone, setContactPhone] = useState("");
+  const [company, setCompany] = useState(account?.company ?? "");
+  const [contactName, setContactName] = useState(account?.contact_name ?? "");
+  const [contactEmail, setContactEmail] = useState(account?.contact_email ?? "");
+  const [contactPhone, setContactPhone] = useState(account?.contact_phone ?? "");
   const [notes, setNotes] = useState("");
   const [quantities, setQuantities] = useState<Record<number, string>>({});
   const [message, setMessage] = useState("");

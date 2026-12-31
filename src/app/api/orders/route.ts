@@ -1,5 +1,6 @@
 import { requireCatalogAccess } from "@/lib/access";
-import { dataStage, noStore, requirePerson } from "@/lib/auth";
+import { dataStage, noStore } from "@/lib/auth";
+import { requireSiteViewer } from "@/lib/customer-session";
 import { listProductsForViewer } from "@/lib/prices";
 import { saveCustomer } from "@/lib/customers";
 import { sql } from "@/lib/db";
@@ -11,7 +12,7 @@ import { optionalEmail, optionalText, parseQuantity, requiredText } from "@/lib/
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  const viewer = await requirePerson(request);
+  const viewer = await requireSiteViewer(request);
   if (viewer instanceof Response) return viewer;
   const denied = await requireCatalogAccess(viewer);
   if (denied) return denied;
