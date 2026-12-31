@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { JetBrains_Mono, Poppins } from "next/font/google";
 import "./globals.css";
+import { SiteFooter } from "./site-footer";
+import { AccountLink, SiteHeader } from "./site-header";
+import { Icon } from "./ui";
+
+const poppins = Poppins({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-poppins" });
+const poppinsAccent = Poppins({ subsets: ["latin"], weight: "300", style: "italic", variable: "--font-poppins-accent" });
+const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
 
 export const metadata: Metadata = {
   title: "Orbitrex wholesale orders",
@@ -15,31 +22,25 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="min-h-screen antialiased">
-        <header className="border-b border-line bg-card">
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-4">
-            <Link href="/" className="flex items-center gap-3">
-              <img src="/orbitrex-peptides.png" alt="Orbitrex Peptides" className="h-10 w-auto" />
-              <span className="hidden text-sm font-semibold tracking-tight sm:inline">Wholesale orders</span>
-            </Link>
-            <nav className="flex gap-4 text-sm">
-              <Link href="/" className="text-muted hover:text-ink">
-                Home
-              </Link>
-              <Link href="/catalog" className="text-muted hover:text-ink">
-                Catalog
-              </Link>
-              <Link href="/#register" className="text-muted hover:text-ink">
-                Register
-              </Link>
-              <Link href="/admin" className="text-muted hover:text-ink">
-                Admin
-              </Link>
-            </nav>
-          </div>
-        </header>
-        <main className="mx-auto max-w-5xl px-5 py-8">{children}</main>
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${poppins.variable} ${poppinsAccent.variable} ${jetbrains.variable}`}
+    >
+      <body className="flex min-h-screen flex-col">
+        <aside className="announcement-bar" aria-label="Pack size">
+          Items are in 10 packs unless otherwise specified.
+        </aside>
+        <SiteHeader
+          account={
+            <AccountLink href="/admin">
+              <Icon name="account" />
+              Admin
+            </AccountLink>
+          }
+        />
+        <main className="flex-1">{children}</main>
+        <SiteFooter />
       </body>
     </html>
   );

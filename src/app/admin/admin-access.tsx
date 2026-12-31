@@ -68,35 +68,35 @@ export function AdminAccess({
   }
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-2xl border border-line bg-card p-5">
-        <h2 className="text-xl font-semibold">Access requests</h2>
+    <div className="mt-8 space-y-6">
+      <section className="desk-panel !mt-0">
+        <h2 className="card-title">Access requests</h2>
         <p className="mt-2 text-sm text-muted">Approve an account before that person can open the catalog or place an order.</p>
         {accounts.length === 0 ? (
           <p className="mt-3 text-muted">No access requests yet.</p>
         ) : (
-          <ul className="mt-4 space-y-3">
+          <ul className="desk-list mt-5">
             {accounts.map((account) => (
-              <li key={account.id} className="rounded-xl border border-line p-4">
+              <li key={account.id} className="desk-item">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="font-medium">{account.company || account.viewer_name || "Account"}</p>
+                    <p className="font-semibold text-heading">{account.company || account.viewer_name || "Account"}</p>
                     <p className="text-sm text-muted">
                       {[account.contact_name, account.contact_email || account.viewer_email, account.contact_phone]
                         .filter(Boolean)
                         .join(" · ")}
                     </p>
                     {account.note ? <p className="mt-1 text-sm">{account.note}</p> : null}
-                    <p className="mt-1 text-sm text-muted">Status: {account.status}</p>
+                    <p className={`chip chip-${account.status} mt-3`}>{account.status}</p>
                   </div>
                   <div className="flex flex-wrap gap-2 text-sm">
                     {account.status !== "approved" ? (
-                      <button className="rounded-lg bg-accent px-3 py-2 text-accent-ink" type="button" onClick={() => setStatus(account.viewer_sub, "approved")}>
+                      <button className="btn btn-sm" type="button" onClick={() => setStatus(account.viewer_sub, "approved")}>
                         Approve
                       </button>
                     ) : null}
                     {account.status !== "denied" ? (
-                      <button className="rounded-lg border border-line px-3 py-2" type="button" onClick={() => setStatus(account.viewer_sub, "denied")}>
+                      <button className="btn btn-quiet btn-sm" type="button" onClick={() => setStatus(account.viewer_sub, "denied")}>
                         Deny
                       </button>
                     ) : null}
@@ -108,8 +108,8 @@ export function AdminAccess({
         )}
       </section>
 
-      <section className="rounded-2xl border border-line bg-card p-5">
-        <h2 className="text-xl font-semibold">Customer prices</h2>
+      <section className="desk-panel !mt-0">
+        <h2 className="card-title">Customer prices</h2>
         <p className="mt-2 text-sm text-muted">
           Set a price for one approved account. Leave a price blank to use the catalog price.
         </p>
@@ -117,10 +117,10 @@ export function AdminAccess({
           <p className="mt-3 text-muted">Approve an account before setting that customer’s prices.</p>
         ) : (
           <>
-            <label className="mt-4 grid max-w-md gap-1 text-sm">
+            <label className="field mt-5 max-w-md">
               Account
               <select
-                className="rounded-lg border border-line bg-paper px-3 py-2"
+                className="input"
                 value={selected?.viewer_sub ?? ""}
                 onChange={(event) => setSelectedSub(event.target.value)}
               >
@@ -133,26 +133,26 @@ export function AdminAccess({
             </label>
             {selected ? (
               <div className="mt-4 overflow-x-auto">
-                <table className="w-full min-w-[32rem] text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-line text-muted">
-                      <th className="py-2 pr-3 font-medium">Product</th>
-                      <th className="py-2 pr-3 font-medium">Catalog price</th>
-                      <th className="py-2 font-medium">Customer price</th>
+                <table className="data-table price-table" role="table">
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th role="columnheader">Product</th>
+                      <th role="columnheader">Catalog price</th>
+                      <th role="columnheader">Customer price</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody role="rowgroup">
                     {products.map((product) => (
-                      <tr key={product.id} className="border-b border-line/70">
-                        <td className="py-2 pr-3">
+                      <tr key={product.id} role="row">
+                        <td role="cell">
                           {product.name || "Untitled product"}
                           {product.sku ? <span className="text-muted"> · {product.sku}</span> : null}
                         </td>
-                        <td className="py-2 pr-3">{product.price_cents === null ? "" : `$${formatMoney(product.price_cents)}`}</td>
-                        <td className="py-2">
-                          <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => savePrice(event, selected.viewer_sub, product.id)}>
+                        <td role="cell" className="num">{product.price_cents === null ? "" : `$${formatMoney(product.price_cents)}`}</td>
+                        <td role="cell">
+                          <form className="flex items-center gap-2" onSubmit={(event) => savePrice(event, selected.viewer_sub, product.id)}>
                             <input
-                              className="w-28 rounded-lg border border-line bg-paper px-2 py-1"
+                              className="input input-sm num !w-28"
                               inputMode="decimal"
                               value={priceValue(selected.viewer_sub, product.id)}
                               onChange={(event) =>
@@ -162,8 +162,9 @@ export function AdminAccess({
                                 }))
                               }
                               placeholder="Catalog"
+                              aria-label={`Customer price for ${product.name || "untitled product"}`}
                             />
-                            <button className="rounded-lg border border-line px-2 py-1" type="submit">
+                            <button className="btn btn-quiet btn-sm !px-4" type="submit">
                               Save
                             </button>
                           </form>

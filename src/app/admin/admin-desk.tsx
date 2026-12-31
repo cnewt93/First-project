@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AccessAccount } from "@/lib/access";
 import type { Customer, Order, Product, ProductTest } from "@/lib/types";
@@ -76,6 +76,7 @@ export function AdminDesk({
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<AdminTab>("products");
+  const productForm = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     const hash = window.location.hash.replace("#", "");
@@ -138,14 +139,14 @@ export function AdminDesk({
   }
 
   return (
-    <div className="space-y-8">
-      <section>
-        <p className="text-sm text-muted">Locked operator desk</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">Admin</h1>
-        <p className="mt-2 max-w-2xl text-muted">
+    <div className="admin-desk container-page page-section">
+      <section className="contents">
+        <p className="eyebrow">Locked operator desk</p>
+        <h1 className="headline mt-3">Admin</h1>
+        <p className="mt-3 max-w-2xl text-muted">
           This page is locked to the wholesale operator. Approve catalog access, set a customer’s prices, add or edit products and tests, and review orders.
         </p>
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="tab-bar mt-8" role="group" aria-label="Admin sections">
           {(
             [
               ["products", "Products"],
@@ -156,7 +157,8 @@ export function AdminDesk({
           ).map(([id, label]) => (
             <button
               key={id}
-              className={`rounded-lg px-3 py-2 text-sm ${tab === id ? "bg-accent text-accent-ink" : "border border-line"}`}
+              className="tab"
+              aria-pressed={tab === id}
               type="button"
               onClick={() => {
                 setTab(id);
@@ -174,7 +176,7 @@ export function AdminDesk({
           </p>
         ) : null}
         <button
-          className="mt-3 rounded-lg border border-line px-3 py-2 text-sm"
+          className="desk-logout btn btn-quiet btn-sm"
           type="button"
           onClick={async () => {
             await fetch("/api/admin/logout", { method: "POST" });
@@ -184,42 +186,42 @@ export function AdminDesk({
         >
           Log out
         </button>
-        {error ? <p className="mt-3 text-sm text-red-800">{error}</p> : null}
-        {message ? <p className="mt-3 text-sm text-accent">{message}</p> : null}
+        {error ? <p className="desk-notice notice notice-error" role="alert">{error}</p> : null}
+        {message ? <p className="desk-notice notice notice-success" role="status">{message}</p> : null}
       </section>
 
       {tab === "products" ? (
-      <section className="rounded-2xl border border-line bg-card p-5">
-        <h2 className="text-xl font-semibold">Products and prices</h2>
+      <section className="desk-panel desk-split">
+        <h2 className="card-title">Products and prices</h2>
         <p className="mt-2 text-sm text-muted">Edit a listed product, or add another with empty fields. Tests stay empty until they are added.</p>
-        <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={saveProduct}>
-          <label className="grid gap-1 text-sm">
+        <form ref={productForm} className="mt-5 grid scroll-mt-28 gap-4 sm:grid-cols-2" onSubmit={saveProduct}>
+          <label className="field">
             Product name
-            <input className="rounded-lg border border-line bg-paper px-3 py-2" value={productDraft.name} onChange={(event) => setProductDraft({ ...productDraft, name: event.target.value })} maxLength={200} />
+            <input className="input" value={productDraft.name} onChange={(event) => setProductDraft({ ...productDraft, name: event.target.value })} maxLength={200} />
           </label>
-          <label className="grid gap-1 text-sm">
+          <label className="field">
             SKU
-            <input className="rounded-lg border border-line bg-paper px-3 py-2" value={productDraft.sku} onChange={(event) => setProductDraft({ ...productDraft, sku: event.target.value })} maxLength={80} />
+            <input className="input" value={productDraft.sku} onChange={(event) => setProductDraft({ ...productDraft, sku: event.target.value })} maxLength={80} />
           </label>
-          <label className="grid gap-1 text-sm">
+          <label className="field">
             Unit
-            <input className="rounded-lg border border-line bg-paper px-3 py-2" value={productDraft.unit} onChange={(event) => setProductDraft({ ...productDraft, unit: event.target.value })} maxLength={40} />
+            <input className="input" value={productDraft.unit} onChange={(event) => setProductDraft({ ...productDraft, unit: event.target.value })} maxLength={40} />
           </label>
-          <label className="grid gap-1 text-sm">
+          <label className="field">
             Wholesale price
-            <input className="rounded-lg border border-line bg-paper px-3 py-2" value={productDraft.price} onChange={(event) => setProductDraft({ ...productDraft, price: event.target.value })} inputMode="decimal" />
+            <input className="input" value={productDraft.price} onChange={(event) => setProductDraft({ ...productDraft, price: event.target.value })} inputMode="decimal" />
           </label>
-          <label className="grid gap-1 text-sm sm:col-span-2">
+          <label className="field sm:col-span-2">
             Description
-            <textarea className="min-h-20 rounded-lg border border-line bg-paper px-3 py-2" value={productDraft.description} onChange={(event) => setProductDraft({ ...productDraft, description: event.target.value })} maxLength={2000} />
+            <textarea className="input" value={productDraft.description} onChange={(event) => setProductDraft({ ...productDraft, description: event.target.value })} maxLength={2000} />
           </label>
           <div className="flex gap-3 sm:col-span-2">
-            <button className="rounded-lg bg-accent px-4 py-2 text-accent-ink" type="submit">
+            <button className="btn btn-sm" type="submit">
               {editingProductId ? "Save product" : "Add product"}
             </button>
             {editingProductId ? (
               <button
-                className="rounded-lg border border-line px-4 py-2"
+                className="btn btn-quiet btn-sm"
                 type="button"
                 onClick={() => {
                   setEditingProductId(null);
@@ -233,17 +235,17 @@ export function AdminDesk({
         </form>
 
         {products.length === 0 ? (
-          <div className="mt-5 space-y-2 text-muted">
+          <div className="empty-panel text-muted">
             <p>No products yet.</p>
             <p>Tests can be added after a product exists. Test fields stay empty until then.</p>
           </div>
         ) : (
-          <ul className="mt-5 space-y-4">
+          <ul className="desk-list">
             {products.map((product) => (
-              <li key={product.id} className="rounded-xl border border-line p-4">
+              <li key={product.id} className="desk-item">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="font-medium">{product.name || "Untitled product"}</p>
+                    <p className="font-semibold text-heading">{product.name || "Untitled product"}</p>
                     <p className="text-sm text-muted">
                       {[product.sku, product.unit, product.price_cents === null ? "" : `$${formatMoney(product.price_cents)}`]
                         .filter(Boolean)
@@ -251,18 +253,19 @@ export function AdminDesk({
                     </p>
                   </div>
                   <button
-                    className="rounded-lg border border-line px-3 py-1 text-sm"
+                    className="btn btn-quiet btn-sm"
                     type="button"
                     onClick={() => {
                       setEditingProductId(product.id);
                       setProductDraft(draftFromProduct(product));
+                      productForm.current?.scrollIntoView({ block: "nearest" });
                     }}
                   >
                     Edit
                   </button>
                 </div>
-                <div className="mt-4">
-                  <h3 className="text-sm font-semibold">Tests</h3>
+                <details className="disclosure mt-2">
+                  <summary>Tests{product.tests.length ? ` (${product.tests.length})` : ""}</summary>
                   {product.tests.length === 0 ? <p className="mt-2 text-sm text-muted">No tests yet.</p> : null}
                   <ul className="mt-2 space-y-2">
                     {product.tests.map((test) => (
@@ -273,7 +276,7 @@ export function AdminDesk({
                             .join(" · ")}
                         </span>
                         <button
-                          className="rounded-lg border border-line px-3 py-1"
+                          className="btn btn-quiet btn-sm"
                           type="button"
                           onClick={() => {
                             setEditingTestId(test.id);
@@ -285,12 +288,12 @@ export function AdminDesk({
                       </li>
                     ))}
                   </ul>
-                  <form className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={(event) => saveTest(event, product.id)}>
+                  <form className="mt-3 grid gap-4 sm:grid-cols-2" onSubmit={(event) => saveTest(event, product.id)}>
                     {(["name", "laboratory", "result", "testedOn"] as const).map((field) => (
-                      <label key={field} className="grid gap-1 text-sm">
+                      <label key={field} className="field">
                         {field === "testedOn" ? "Test date" : field === "laboratory" ? "Laboratory" : field === "result" ? "Result" : "Test name"}
                         <input
-                          className="rounded-lg border border-line bg-paper px-3 py-2"
+                          className="input input-sm"
                           type={field === "testedOn" ? "date" : "text"}
                           value={(testDrafts[product.id] ?? emptyTest)[field]}
                           onChange={(event) =>
@@ -302,10 +305,10 @@ export function AdminDesk({
                         />
                       </label>
                     ))}
-                    <label className="grid gap-1 text-sm sm:col-span-2">
+                    <label className="field sm:col-span-2">
                       Test notes
                       <textarea
-                        className="min-h-16 rounded-lg border border-line bg-paper px-3 py-2"
+                        className="input input-sm !min-h-16"
                         value={(testDrafts[product.id] ?? emptyTest).notes}
                         onChange={(event) =>
                           setTestDrafts((current) => ({
@@ -315,11 +318,11 @@ export function AdminDesk({
                         }
                       />
                     </label>
-                    <button className="w-fit rounded-lg border border-line px-3 py-2 text-sm" type="submit">
+                    <button className="btn btn-outline btn-sm w-fit" type="submit">
                       {editingTestId ? "Save test" : "Add test"}
                     </button>
                   </form>
-                </div>
+                </details>
               </li>
             ))}
           </ul>
@@ -328,32 +331,32 @@ export function AdminDesk({
       ) : null}
 
       {tab === "orders" ? (
-      <section className="rounded-2xl border border-line bg-card p-5">
-        <h2 className="text-xl font-semibold">Orders</h2>
-        <form className="mt-4 grid gap-2" onSubmit={savePayment}>
-          <label className="grid gap-1 text-sm">
+      <section className="desk-panel desk-split">
+        <h2 className="card-title">Orders</h2>
+        <form className="mt-5 grid gap-4" onSubmit={savePayment}>
+          <label className="field">
             Payment details to share when a customer places an order
             <textarea
-              className="min-h-24 rounded-lg border border-line bg-paper px-3 py-2"
+              className="input !min-h-36"
               value={paymentDraft}
               onChange={(event) => setPaymentDraft(event.target.value)}
               maxLength={4000}
             />
           </label>
-          <button className="w-fit rounded-lg bg-accent px-4 py-2 text-accent-ink" type="submit">
+          <button className="btn btn-sm w-fit" type="submit">
             Save payment details
           </button>
         </form>
         {orders.length === 0 ? (
-          <div className="mt-3 space-y-2 text-muted">
+          <div className="empty-panel text-muted">
             <p>No orders yet.</p>
             <p>Invoice generation and PDF fulfillment export appear on each order after one is submitted.</p>
           </div>
         ) : (
-          <ul className="mt-4 space-y-4">
+          <ul className="desk-list">
             {orders.map((order) => (
-              <li key={order.id} className="rounded-xl border border-line p-4">
-                <p className="font-medium">
+              <li key={order.id} className="desk-item">
+                <p className="font-semibold text-heading">
                   Order {order.id} · {order.company}
                 </p>
                 <p className="text-sm text-muted">
@@ -361,7 +364,7 @@ export function AdminDesk({
                   {order.contact_email ? ` · ${order.contact_email}` : ""}
                   {order.contact_phone ? ` · ${order.contact_phone}` : ""}
                 </p>
-                <ul className="mt-2 text-sm">
+                <ul className="mt-3 border-y border-line py-3">
                   {order.lines.map((line) => (
                     <li key={line.id}>
                       {line.quantity} × {line.product_name || "Untitled product"}
@@ -369,10 +372,10 @@ export function AdminDesk({
                   ))}
                 </ul>
                 <div className="mt-3 flex flex-wrap gap-3 text-sm">
-                  <Link className="rounded-lg bg-accent px-3 py-2 text-accent-ink" href={`/admin/orders/${order.id}/invoice`}>
+                  <Link className="btn btn-sm" href={`/admin/orders/${order.id}/invoice`}>
                     Generate invoice
                   </Link>
-                  <a className="rounded-lg border border-line px-3 py-2" href={`/api/admin/orders/${order.id}/fulfillment`}>
+                  <a className="btn btn-quiet btn-sm" href={`/api/admin/orders/${order.id}/fulfillment`}>
                     Export PDF fulfillment form
                   </a>
                 </div>
@@ -388,15 +391,15 @@ export function AdminDesk({
       ) : null}
 
       {tab === "customers" ? (
-        <section className="rounded-2xl border border-line bg-card p-5">
-          <h2 className="text-xl font-semibold">Registered customers</h2>
+        <section className="desk-panel">
+          <h2 className="card-title">Registered customers</h2>
           {customers.length === 0 ? (
             <p className="mt-3 text-muted">No registered customers yet. A customer is added when an order is placed.</p>
           ) : (
-            <ul className="mt-4 space-y-3">
+            <ul className="desk-list mt-4 md:grid-cols-2 lg:grid-cols-3">
               {customers.map((customer) => (
-                <li key={customer.id} className="rounded-xl border border-line p-4">
-                  <p className="font-medium">{customer.company}</p>
+                <li key={customer.id} className="desk-item">
+                  <p className="font-semibold text-heading">{customer.company}</p>
                   <p className="text-sm text-muted">
                     {customer.contact_name}
                     {customer.contact_email ? ` · ${customer.contact_email}` : ""}
