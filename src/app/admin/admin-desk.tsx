@@ -6,10 +6,12 @@ import { useRouter } from "next/navigation";
 import type { AccessAccount } from "@/lib/access";
 import type { Customer, Order, Product, ProductTest } from "@/lib/types";
 import { formatMoney } from "@/lib/validate";
+import type { PaymentSettings } from "@/lib/payment-methods";
 import { AdminAccess } from "./admin-access";
 import { AdminPrices } from "./admin-prices";
+import { PaymentSettingsForm, WireDetailsReminder } from "./payment-settings";
 
-type AdminTab = "products" | "prices" | "orders" | "customers" | "access";
+type AdminTab = "products" | "prices" | "orders" | "customers" | "access" | "payment";
 
 type CustomPrice = {
   viewer_sub: string;
@@ -62,7 +64,7 @@ export function AdminDesk({
   customers,
   accounts,
   customPrices,
-  paymentDetails,
+  payment,
   viewerName,
   simulated,
 }: {
@@ -71,7 +73,7 @@ export function AdminDesk({
   customers: Customer[];
   accounts: AccessAccount[];
   customPrices: CustomPrice[];
-  paymentDetails: string;
+  payment: PaymentSettings;
   viewerName: string;
   simulated: boolean;
 }) {
@@ -84,7 +86,7 @@ export function AdminDesk({
   useEffect(() => {
     function syncTab() {
       const hash = window.location.hash.replace("#", "");
-      if (hash === "products" || hash === "prices" || hash === "orders" || hash === "customers" || hash === "access") {
+      if (hash === "products" || hash === "prices" || hash === "orders" || hash === "customers" || hash === "access" || hash === "payment") {
         setTab(hash);
       } else if (hash === "") {
         setTab("products");
@@ -96,6 +98,12 @@ export function AdminDesk({
     return () => window.removeEventListener("popstate", syncTab);
   }, []);
 
+  function openTab(next: AdminTab) {
+    if (next === tab || !leavePrices.current()) return;
+    setTab(next);
+    window.history.pushState(null, "", `#${next}`);
+  }
+
   function openPrices(accountId: number | null) {
     if (!leavePrices.current()) return;
     const query = accountId === null ? "" : `?customer=${accountId}`;
@@ -103,7 +111,8 @@ export function AdminDesk({
     setTab("prices");
     router.refresh();
   }
-  const [paymentDraft, setPaymentDraft] = useState(paymentDetails);
+
+  const [paymentDraft, setPaymentDraft] = useState(payment);
   const [productDraft, setProductDraft] = useState<ProductDraft>(emptyProduct);
   const [editingProductId, setEditingProductId] = useState<number | null>(null);
   const [testDrafts, setTestDrafts] = useState<Record<number, TestDraft>>({});
@@ -151,12 +160,6 @@ export function AdminDesk({
     setMessage(editingTestId ? "Test updated." : "Test added.");
   }
 
-  async function savePayment(event: FormEvent) {
-    event.preventDefault();
-    const ok = await send("/api/admin/payment", "PUT", { paymentDetails: paymentDraft });
-    if (ok) setMessage("Payment details saved. They are shared when a customer places an order.");
-  }
-
   return (
     <div className="space-y-8">
       <section>
@@ -173,6 +176,7 @@ export function AdminDesk({
               ["orders", "Orders"],
               ["customers", "Registered customers"],
               ["access", "Access"],
+              ["payment", "Payment details"],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -180,9 +184,7 @@ export function AdminDesk({
               className={`rounded-lg px-3 py-2 text-sm ${tab === id ? "bg-accent text-accent-ink" : "border border-line"}`}
               type="button"
               onClick={() => {
-                if (id === tab || !leavePrices.current()) return;
-                setTab(id);
-                window.history.pushState(null, "", `#${id}`);
+                openTab(id);
               }}
             >
               {label}
@@ -207,6 +209,16 @@ export function AdminDesk({
         >
           Log out
         </button>
+        <WireDetailsReminder
+          saved={payment}
+          onOpen={
+            tab === "payment"
+              ? undefined
+              : () => {
+                  openTab("payment");
+                }
+          }
+        />
         {error ? <p className="mt-3 text-sm text-red-800">{error}</p> : null}
         {message ? <p className="mt-3 text-sm text-accent">{message}</p> : null}
       </section>
@@ -353,20 +365,6 @@ export function AdminDesk({
       {tab === "orders" ? (
       <section className="rounded-2xl border border-line bg-card p-5">
         <h2 className="text-xl font-semibold">Orders</h2>
-        <form className="mt-4 grid gap-2" onSubmit={savePayment}>
-          <label className="grid gap-1 text-sm">
-            Payment details to share when a customer places an order
-            <textarea
-              className="min-h-24 rounded-lg border border-line bg-paper px-3 py-2"
-              value={paymentDraft}
-              onChange={(event) => setPaymentDraft(event.target.value)}
-              maxLength={4000}
-            />
-          </label>
-          <button className="w-fit rounded-lg bg-accent px-4 py-2 text-accent-ink" type="submit">
-            Save payment details
-          </button>
-        </form>
         {orders.length === 0 ? (
           <div className="mt-3 space-y-2 text-muted">
             <p>No orders yet.</p>
@@ -413,6 +411,8 @@ export function AdminDesk({
       {tab === "prices" ? (
         <AdminPrices products={products} accounts={accounts} customPrices={customPrices} onSelect={openPrices} leaveRef={leavePrices} />
       ) : null}
+
+      {tab === "payment" ? <PaymentSettingsForm draft={paymentDraft} onChange={setPaymentDraft} /> : null}
 
       {tab === "customers" ? (
         <section className="rounded-2xl border border-line bg-card p-5">
