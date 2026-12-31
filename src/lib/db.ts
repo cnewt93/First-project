@@ -10,14 +10,51 @@ const published = (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
 // module more than once and reload it on edits, and each copy must share one database.
 const cache = globalThis as unknown as { dbPool?: pg.Pool; dbLocal?: Promise<PGlite> };
 
+export type Query = <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>;
+
 export async function sql<T = Record<string, unknown>>(
   text: string,
   params: unknown[] = [],
 ): Promise<T[]> {
   if (databaseUrl !== "") {
-    cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
-    return (await cache.dbPool.query(text, params)).rows as T[];
+    return (await pool().query(text, params)).rows as T[];
   }
+  return (await (await local()).query<T>(text, params)).rows;
+}
+
+// Commits when `run` returns and rolls back when it throws. Use the query it is
+// given: sql() would run outside the transaction, and deadlock on PGlite.
+export async function transaction<T>(run: (query: Query) => Promise<T>): Promise<T> {
+  if (databaseUrl === "") {
+    return (await local()).transaction((tx) =>
+      run(async <R>(text: string, params: unknown[] = []) => (await tx.query<R>(text, params)).rows),
+    );
+  }
+  const client = await pool().connect();
+  let broken: Error | undefined;
+  try {
+    await client.query("begin");
+    const result = await run(
+      async <R>(text: string, params: unknown[] = []) => (await client.query(text, params)).rows as R[],
+    );
+    await client.query("commit");
+    return result;
+  } catch (error) {
+    await client.query("rollback").catch((failure: Error) => {
+      broken = failure;
+    });
+    throw error;
+  } finally {
+    client.release(broken);
+  }
+}
+
+function pool(): pg.Pool {
+  cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
+  return cache.dbPool;
+}
+
+function local(): Promise<PGlite> {
   // A build on the host can briefly run without DATABASE_URL, and the platform builds
   // it again, so only the published server refuses.
   const building =
@@ -29,7 +66,7 @@ export async function sql<T = Record<string, unknown>>(
     cache.dbLocal = undefined;
     throw error;
   });
-  return (await (await cache.dbLocal).query<T>(text, params)).rows;
+  return cache.dbLocal;
 }
 
 async function startLocal(): Promise<PGlite> {
