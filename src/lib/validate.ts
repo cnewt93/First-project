@@ -2,7 +2,8 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function clip(value: unknown, max: number): string {
   if (typeof value !== "string") return "";
-  return value.trim().slice(0, max);
+  // Postgres text cannot hold a NUL character.
+  return value.replaceAll("\0", "").trim().slice(0, max);
 }
 
 export function optionalText(value: unknown, max: number): string | null {
@@ -20,6 +21,25 @@ export function optionalEmail(value: unknown): string | null | "invalid" {
   if (text === "") return null;
   if (!EMAIL.test(text)) return "invalid";
   return text;
+}
+
+// ASCII only, so lower-casing here and in Postgres agree and look-alike letters cannot
+// pass for someone else's address.
+export function loginEmail(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const email = value.trim().toLowerCase();
+  return email.length <= 200 && /^[\x21-\x7e]+$/.test(email) && EMAIL.test(email) ? email : null;
+}
+
+export const PASSWORD_MIN = 10;
+export const PASSWORD_MAX = 200;
+
+export function passwordProblem(value: unknown): string | null {
+  if (typeof value !== "string" || value.length < PASSWORD_MIN) {
+    return `Use a password with at least ${PASSWORD_MIN} characters.`;
+  }
+  if (value.length > PASSWORD_MAX) return `Use a password with at most ${PASSWORD_MAX} characters.`;
+  return null;
 }
 
 export function parseId(value: string): number | null {

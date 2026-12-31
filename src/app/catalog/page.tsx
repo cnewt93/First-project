@@ -1,29 +1,25 @@
-import { headers } from "next/headers";
 import Link from "next/link";
-import { viewerCanUseCatalog } from "@/lib/access";
-import { dataStage, viewerFromHeaders } from "@/lib/auth";
+import type { ReactNode } from "react";
+import { getAccessAccount, viewerCanUseCatalog } from "@/lib/access";
+import { dataStage } from "@/lib/auth";
+import { siteViewerForPage } from "@/lib/customer-session";
 import { listProductsForViewer } from "@/lib/prices";
 import { CatalogOrder } from "../catalog-order";
-import { Icon, PageBand } from "../ui";
+import { PageBand } from "../ui";
 
 export const dynamic = "force-dynamic";
 
 const trail = [{ label: "Home", href: "/" }, { label: "Catalog" }];
 
-function CatalogGate({ children }: { children: string }) {
+function CatalogGate({ text, children }: { text: string; children: ReactNode }) {
   return (
     <>
       <PageBand trail={trail} />
       <div className="container-page page-section">
         <section className="empty-panel">
-          <span className="icon-tile !size-14 !rounded-2xl">
-            <Icon name="lock" />
-          </span>
-          <h1 className="headline">Catalog</h1>
-          <p className="lede max-w-xl">{children}</p>
-          <Link className="btn mt-2" href="/#register">
-            Go to registration
-          </Link>
+          <h1 className="headline">Wholesale catalog</h1>
+          <p className="lede max-w-xl">{text}</p>
+          <div className="mt-2 flex flex-wrap justify-center gap-3">{children}</div>
         </section>
       </div>
     </>
@@ -31,16 +27,35 @@ function CatalogGate({ children }: { children: string }) {
 }
 
 export default async function CatalogPage() {
-  const viewer = await viewerFromHeaders(await headers());
+  const viewer = await siteViewerForPage();
   if (!viewer) {
-    return <CatalogGate>Sign in and register before the wholesale catalog opens.</CatalogGate>;
+    return (
+      <CatalogGate text="Log in to see your pricing and place an order.">
+        <Link className="btn" href="/login">
+          Log in
+        </Link>
+        <Link className="btn btn-quiet" href="/#register">
+          Apply for an account
+        </Link>
+      </CatalogGate>
+    );
   }
 
   if (!(await viewerCanUseCatalog(viewer))) {
-    return <CatalogGate>The catalog opens after the wholesale operator approves this account.</CatalogGate>;
+    return (
+      <CatalogGate text="The catalog opens once your account is approved.">
+        <Link className="btn" href="/#register">
+          View application
+        </Link>
+      </CatalogGate>
+    );
   }
 
-  const products = await listProductsForViewer(viewer, dataStage(viewer));
+  const stage = dataStage(viewer);
+  const [products, account] = await Promise.all([
+    listProductsForViewer(viewer, stage),
+    getAccessAccount(stage, viewer.sub),
+  ]);
   return (
     <>
       <PageBand trail={trail} wide />
@@ -48,6 +63,7 @@ export default async function CatalogPage() {
         products={products}
         viewerName={viewer.name}
         simulated={viewer.simulated}
+        account={account}
       />
     </>
   );

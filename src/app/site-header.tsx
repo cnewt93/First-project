@@ -5,25 +5,25 @@ import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useRef } from "react";
 import { Icon } from "./ui";
 
-const links = [
+const links: { href: string; label: string; signedOutOnly?: boolean }[] = [
   { href: "/", label: "Home" },
   { href: "/catalog", label: "Catalog" },
-  { href: "/#register", label: "Register" },
+  { href: "/#register", label: "Apply", signedOutOnly: true },
 ];
 
-export function AccountLink({ href, children }: { href: string; children: ReactNode }) {
+export function AccountLink({ href, main = false, children }: { href: string; main?: boolean; children: ReactNode }) {
   const pathname = usePathname();
   const current = pathname === href || pathname.startsWith(`${href}/`);
   return (
-    <Link className="account-link" href={href} aria-current={current ? "page" : undefined}>
+    <Link className={main ? "account-link account-link-main" : "account-link"} href={href} aria-current={current ? "page" : undefined}>
       {children}
     </Link>
   );
 }
 
-function NavLinks() {
+function NavLinks({ loggedIn }: { loggedIn: boolean }) {
   const pathname = usePathname();
-  return links.map((link) => (
+  return links.filter((link) => !(loggedIn && link.signedOutOnly)).map((link) => (
     <Link key={link.href} className="nav-link" href={link.href} aria-current={pathname === link.href ? "page" : undefined}>
       {link.label}
     </Link>
@@ -31,7 +31,7 @@ function NavLinks() {
 }
 
 /** `account` holds the sign-in, account and admin links; it renders in the bar and in the mobile menu. */
-export function SiteHeader({ account }: { account: ReactNode }) {
+export function SiteHeader({ account, loggedIn }: { account: ReactNode; loggedIn: boolean }) {
   const pathname = usePathname();
   const menu = useRef<HTMLDialogElement>(null);
 
@@ -46,7 +46,7 @@ export function SiteHeader({ account }: { account: ReactNode }) {
           <img src="/orbitrex-peptides.png" alt="Orbitrex Peptides wholesale home" width={329} height={83} />
         </Link>
         <nav className="header-nav" aria-label="Main">
-          <NavLinks />
+          <NavLinks loggedIn={loggedIn} />
         </nav>
         <div className="header-account">{account}</div>
         <button className="menu-toggle" type="button" aria-label="Open menu" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
@@ -59,7 +59,7 @@ export function SiteHeader({ account }: { account: ReactNode }) {
         aria-label="Menu"
         onClick={(event) => {
           const target = event.target as HTMLElement;
-          if (target === event.currentTarget || target.closest("a")) menu.current?.close();
+          if (target === event.currentTarget || target.closest("a, .account-link")) menu.current?.close();
         }}
       >
         <div className="mb-4 flex items-center justify-between">
@@ -69,7 +69,7 @@ export function SiteHeader({ account }: { account: ReactNode }) {
           </button>
         </div>
         <nav aria-label="Mobile">
-          <NavLinks />
+          <NavLinks loggedIn={loggedIn} />
           <div className="header-account">{account}</div>
         </nav>
       </dialog>

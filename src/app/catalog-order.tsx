@@ -1,23 +1,25 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
+import type { AccessAccount } from "@/lib/access";
 import type { Product } from "@/lib/types";
 import { formatMoney } from "@/lib/validate";
-import { Eyebrow } from "./ui";
 
 export function CatalogOrder({
   products,
   viewerName,
   simulated,
+  account,
 }: {
   products: Product[];
   viewerName: string;
   simulated: boolean;
+  account: AccessAccount | null;
 }) {
-  const [company, setCompany] = useState("");
-  const [contactName, setContactName] = useState("");
-  const [contactEmail, setContactEmail] = useState("");
-  const [contactPhone, setContactPhone] = useState("");
+  const [company, setCompany] = useState(account?.company ?? "");
+  const [contactName, setContactName] = useState(account?.contact_name ?? "");
+  const [contactEmail, setContactEmail] = useState(account?.contact_email ?? "");
+  const [contactPhone, setContactPhone] = useState(account?.contact_phone ?? "");
   const [notes, setNotes] = useState("");
   const [quantities, setQuantities] = useState<Record<number, string>>({});
   const [message, setMessage] = useState("");
@@ -91,16 +93,13 @@ export function CatalogOrder({
   return (
     <div className="container-wide page-section">
       <header className="max-w-3xl">
-        <Eyebrow>Shared catalog</Eyebrow>
-        <h1 className="headline mt-4">
-          The <span className="accent">wholesale</span> catalog
-        </h1>
+        <h1 className="headline">Wholesale catalog</h1>
         <p className="lede mt-4">
-          Review products and send an order. Items are in 10 packs unless otherwise specified. Test details appear once they are added.
+          Enter quantities and submit your order. Items are in 10 packs unless otherwise specified.
         </p>
         {viewerName ? (
           <p className="mt-3 text-sm text-muted">
-            Viewing as {viewerName}
+            Signed in as {viewerName}
             {simulated ? " (simulated local viewer)" : ""}.
           </p>
         ) : null}

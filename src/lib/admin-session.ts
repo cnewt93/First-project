@@ -1,7 +1,8 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies, headers } from "next/headers";
-import { dataStage, isAdmin, viewerFromHeaders, type VerifiedViewer } from "./auth";
+import { dataStage, isAdmin, requestStage, viewerFromHeaders, type VerifiedViewer } from "./auth";
 import { sql } from "./db";
+import { cookieValue, hashToken, newToken, serializeCookie } from "./session-token";
 
 export const ADMIN_EMAIL = "cal.1@orbitrexpeptide.com";
 export const ADMIN_SESSION_COOKIE = "orbitrex_admin_session";
@@ -32,34 +33,12 @@ function timingSafeTextEqual(key: string, left: string, right: string): boolean 
   return timingSafeEqual(digest(key, left), digest(key, right));
 }
 
-function hashToken(token: string): string {
-  return createHash("sha256").update(token, "utf8").digest("hex");
-}
-
-function cookieValue(headerList: Headers, name: string): string | null {
-  const raw = headerList.get("cookie");
-  if (!raw) return null;
-  for (const part of raw.split(";")) {
-    const trimmed = part.trim();
-    const eq = trimmed.indexOf("=");
-    if (eq === -1) continue;
-    if (trimmed.slice(0, eq) === name) {
-      try {
-        return decodeURIComponent(trimmed.slice(eq + 1));
-      } catch {
-        return trimmed.slice(eq + 1);
-      }
-    }
-  }
-  return null;
-}
-
 export function sessionCookie(token: string, maxAge = SESSION_TTL_SECONDS): string {
-  return `${ADMIN_SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+  return serializeCookie(ADMIN_SESSION_COOKIE, token, maxAge);
 }
 
 export function clearSessionCookie(): string {
-  return `${ADMIN_SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+  return serializeCookie(ADMIN_SESSION_COOKIE, "", 0);
 }
 
 async function loadSigningKey(): Promise<string> {
@@ -92,9 +71,9 @@ function actorFromViewer(viewer: VerifiedViewer): AdminActor {
   };
 }
 
-function sessionActor(): AdminActor {
+async function sessionActor(headerList: Headers): Promise<AdminActor> {
   return {
-    stage: "production",
+    stage: await requestStage(headerList),
     name: ADMIN_EMAIL,
     email: ADMIN_EMAIL,
     simulated: false,
@@ -112,7 +91,7 @@ export async function credentialsMatch(email: string, password: string): Promise
 
 export async function createAdminSession(): Promise<string> {
   await sql("delete from admin_sessions where expires_at <= now()");
-  const token = randomBytes(32).toString("base64url");
+  const token = newToken();
   await sql(
     `insert into admin_sessions (token_hash, expires_at)
      values ($1, now() + make_interval(secs => $2))`,
@@ -142,7 +121,7 @@ export function sessionTokenFromHeaders(headerList: Headers): string | null {
 }
 
 export async function adminFromHeaders(headerList: Headers): Promise<AdminActor | null> {
-  if (await sessionIsValid(sessionTokenFromHeaders(headerList))) return sessionActor();
+  if (await sessionIsValid(sessionTokenFromHeaders(headerList))) return sessionActor(headerList);
   const viewer = await viewerFromHeaders(headerList);
   if (viewer && isAdmin(viewer)) return actorFromViewer(viewer);
   return null;
@@ -156,7 +135,7 @@ export async function adminFromPage(): Promise<AdminActor | null> {
   const headerList = await headers();
   const cookieStore = await cookies();
   const token = cookieStore.get(ADMIN_SESSION_COOKIE)?.value ?? sessionTokenFromHeaders(headerList);
-  if (await sessionIsValid(token ?? null)) return sessionActor();
+  if (await sessionIsValid(token ?? null)) return sessionActor(headerList);
   const viewer = await viewerFromHeaders(headerList);
   if (viewer && isAdmin(viewer)) return actorFromViewer(viewer);
   return null;

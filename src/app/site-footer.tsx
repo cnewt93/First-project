@@ -1,48 +1,40 @@
 import Link from "next/link";
 
-const columns = [
-  {
-    heading: "Wholesale",
-    links: [
-      { href: "/", label: "Home" },
-      { href: "/catalog", label: "Catalog" },
-      { href: "/#register", label: "Register" },
-    ],
-  },
-  { heading: "Operator", links: [{ href: "/admin", label: "Admin" }] },
-];
-
-export function SiteFooter() {
+export function SiteFooter({ loggedIn }: { loggedIn: boolean }) {
+  const links = [
+    { href: "/", label: "Home" },
+    { href: "/catalog", label: "Catalog" },
+    ...(loggedIn
+      ? []
+      : [
+          { href: "/#register", label: "Apply for an account" },
+          { href: "/login", label: "Log in" },
+        ]),
+    { href: "/admin", label: "Admin" },
+  ];
   return (
     <footer className="site-footer" data-theme="dark">
-      <div className="container-page grid gap-10 pt-16 pb-10 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
+      <div className="container-wide flex flex-col gap-10 py-14 md:flex-row md:items-center md:justify-between">
         <div>
           <span className="logo-plate">
             <img src="/orbitrex-peptides.png" alt="Orbitrex Peptides" width={329} height={83} className="h-11 w-auto" />
           </span>
-          <p className="mt-5 max-w-xs text-sm leading-relaxed text-white/70">
-            The wholesale desk for Orbitrex Peptides. The catalog opens to approved accounts.
-          </p>
+          <p className="mt-4 text-sm text-white/70">Wholesale peptide supply for businesses.</p>
         </div>
-        {columns.map((column) => (
-          <nav key={column.heading} aria-label={column.heading}>
-            <h2 className="font-semibold">{column.heading}</h2>
-            <ul className="mt-4 grid gap-3">
-              {column.links.map((link) => (
-                <li key={link.href}>
-                  <Link className="footer-link" href={link.href}>
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ))}
+        <nav aria-label="Footer">
+          <ul className="flex flex-wrap gap-x-7 gap-y-3">
+            {links.map((link) => (
+              <li key={link.href}>
+                <Link className="footer-link" href={link.href}>
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
-      <div className="container-page">
-        <p className="border-t border-white/15 py-6 text-center text-[13px] text-white/65">
-          © {new Date().getFullYear()} Orbitrex Peptides. Wholesale orders.
-        </p>
+      <div className="container-wide">
+        <p className="border-t border-white/15 py-6 text-[13px] text-white/65">© {new Date().getFullYear()} Orbitrex Peptides</p>
       </div>
     </footer>
   );

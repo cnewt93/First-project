@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AuthPanel, Eyebrow } from "../ui";
+import { AuthCard } from "../ui";
 
 export function AdminLogin() {
   const router = useRouter();
@@ -31,56 +32,49 @@ export function AdminLogin() {
   }
 
   return (
-    <div className="container-page page-section">
-      <AuthPanel
-        aside={
-          <>
-            <Eyebrow>Orbitrex wholesale desk</Eyebrow>
-            <p className="headline-sm mt-5 text-white">
-              Approve accounts. Set prices. Review <span className="accent">orders</span>.
-            </p>
-            <p className="lede mt-4 max-w-md !text-base">This page is locked to the wholesale operator.</p>
-          </>
-        }
-      >
-        <Eyebrow>Operator access</Eyebrow>
-        <h1 className="headline-sm mt-3">Admin login</h1>
-        <p className="mt-3 text-muted">Sign in with the wholesale operator email and password.</p>
-        <form className="mt-7 grid gap-5" onSubmit={submit}>
-          <label className="field">
-            Email
-            <input
-              className="input"
-              type="email"
-              name="email"
-              autoComplete="username"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-            />
-          </label>
-          <label className="field">
-            Password
-            <input
-              className="input"
-              type="password"
-              name="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
-          </label>
-          {error ? (
-            <p className="notice notice-error" role="alert">
-              {error}
-            </p>
-          ) : null}
-          <button className="btn btn-block" type="submit" disabled={pending}>
-            {pending ? "Signing in…" : "Sign in"}
-          </button>
-        </form>
-      </AuthPanel>
-    </div>
+    <AuthCard>
+      <h1 className="headline-sm">Admin login</h1>
+      <p className="mt-3 text-muted">
+        For Orbitrex staff. Customers can{" "}
+        <Link className="text-link" href="/login">
+          log in here
+        </Link>
+        .
+      </p>
+      <form className="mt-7 grid gap-5" method="post" onSubmit={submit}>
+        <label className="field">
+          Email
+          <input
+            className="input"
+            type="email"
+            name="email"
+            autoComplete="username"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+          />
+        </label>
+        <label className="field">
+          Password
+          <input
+            className="input"
+            type="password"
+            name="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            required
+          />
+        </label>
+        {error ? (
+          <p className="notice notice-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <button className="btn btn-block" type="submit" disabled={pending}>
+          {pending ? "Signing in…" : "Sign in"}
+        </button>
+      </form>
+    </AuthCard>
   );
 }

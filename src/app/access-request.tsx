@@ -9,11 +9,13 @@ export function AccessRequest({
   viewerName,
   viewerEmail,
   simulated,
+  emailLocked,
 }: {
   account: AccessAccount | null;
   viewerName: string;
   viewerEmail: string;
   simulated: boolean;
+  emailLocked: boolean;
 }) {
   const router = useRouter();
   const [company, setCompany] = useState(account?.company ?? "");
@@ -38,7 +40,7 @@ export function AccessRequest({
       });
       const payload = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) {
-        setError(payload.error || "The access request could not be sent.");
+        setError(payload.error || "The application could not be sent.");
         return;
       }
       router.refresh();
@@ -49,25 +51,22 @@ export function AccessRequest({
 
   return (
     <section className="form-card">
-      <p className="eyebrow">Registration</p>
-      <h2 className="headline-sm mt-3">Register for wholesale access</h2>
-      <p className="mt-2 max-w-2xl text-muted">
-        Create the account by registering the company and contact. The catalog stays closed until the wholesale operator approves it.
-      </p>
+      <h2 className="headline-sm">{status ? "Your application" : "Apply for an account"}</h2>
+      {status ? null : <p className="mt-3 text-muted">Tell us about your company and who to contact.</p>}
       {viewerName ? (
         <p className="mt-3 text-sm text-muted">
-          Viewing as {viewerName}
+          Signed in as {viewerName}
           {simulated ? " (simulated local viewer)" : ""}.
         </p>
       ) : null}
       {status === "pending" ? (
         <p className="notice notice-warn mt-5">
-          Your request is waiting for approval. You can update the details below.
+          We are reviewing your application. You can update your details below.
         </p>
       ) : null}
       {status === "denied" ? (
         <p className="notice notice-error mt-5">
-          This account was not approved. You can send the request again.
+          Your application was not approved. You can update your details and send it again.
         </p>
       ) : null}
       <form className="mt-6 grid gap-4 sm:grid-cols-2" onSubmit={onSubmit}>
@@ -98,6 +97,7 @@ export function AccessRequest({
             type="email"
             value={contactEmail}
             onChange={(event) => setContactEmail(event.target.value)}
+            readOnly={emailLocked}
             maxLength={200}
           />
         </label>
@@ -111,7 +111,7 @@ export function AccessRequest({
           />
         </label>
         <label className="field sm:col-span-2">
-          Note
+          Note (optional)
           <textarea
             className="input"
             value={note}
@@ -121,7 +121,7 @@ export function AccessRequest({
         </label>
         {error ? <p className="notice notice-error sm:col-span-2" role="alert">{error}</p> : null}
         <button className="btn sm:w-fit" type="submit" disabled={pending}>
-          {status ? "Update registration" : "Register"}
+          {status ? "Update application" : "Submit application"}
         </button>
       </form>
     </section>

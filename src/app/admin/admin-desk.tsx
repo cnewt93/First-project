@@ -141,10 +141,9 @@ export function AdminDesk({
   return (
     <div className="admin-desk container-page page-section">
       <section className="contents">
-        <p className="eyebrow">Locked operator desk</p>
         <h1 className="headline mt-3">Admin</h1>
         <p className="mt-3 max-w-2xl text-muted">
-          This page is locked to the wholesale operator. Approve catalog access, set a customer’s prices, add or edit products and tests, and review orders.
+          Approve catalog access, set a customer’s prices, add or edit products and tests, and review orders.
         </p>
         <div className="tab-bar mt-8" role="group" aria-label="Admin sections">
           {(
