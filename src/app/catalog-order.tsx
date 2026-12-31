@@ -8,6 +8,7 @@ import { formatMoney } from "@/lib/validate";
 import type { PaymentMethods as Methods } from "@/lib/payment-methods";
 import type { CatalogCoa } from "@/lib/coa-format";
 import { CatalogCoas } from "./catalog-coas";
+import { coaLibrary } from "./coa-library";
 import { PaymentMethods } from "./payment-methods";
 import { ShipToPicker } from "./ship-to-picker";
 
@@ -27,6 +28,7 @@ export function CatalogOrder({
   // Saved addresses of a password customer; null for a viewer without an address book.
   addresses: SavedAddress[] | null;
 }) {
+  const [onlyWithCoa, setOnlyWithCoa] = useState(false);
   const [shipToId, setShipToId] = useState<number | null>(
     addresses?.find((address) => address.is_default)?.id ?? addresses?.[0]?.id ?? null,
   );
@@ -108,6 +110,8 @@ export function CatalogOrder({
   }
 
   const selectedLabel = `${selectedCount} product${selectedCount === 1 ? "" : "s"} selected`;
+  const withCoa = coaLibrary(products, coas);
+  const shownProducts = onlyWithCoa ? products.filter((product) => (coas[product.id]?.length ?? 0) > 0) : products;
 
   return (
     <div className="container-wide page-section">
@@ -129,6 +133,36 @@ export function CatalogOrder({
           <h2 id="products-heading" className="sr-only">
             Products
           </h2>
+          {withCoa.length > 0 ? (
+            <div className="notice mb-4 flex flex-wrap items-center justify-between gap-3" data-testid="catalog-coa-summary">
+              <p className="text-sm">
+                You have certificates of analysis for{" "}
+                <span className="font-semibold">
+                  {withCoa.length} of {products.length} products
+                </span>
+                . They are marked <span className="chip chip-approved">COA on file</span>
+                {addresses ? (
+                  <>
+                    {" "}
+                    and listed in your{" "}
+                    <a className="text-link" href="/account#coa-library">
+                      COA library
+                    </a>
+                  </>
+                ) : null}
+                .
+              </p>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-green-600"
+                  checked={onlyWithCoa}
+                  onChange={(event) => setOnlyWithCoa(event.target.checked)}
+                />
+                Only products with a COA
+              </label>
+            </div>
+          ) : null}
           {products.length === 0 ? (
             <div className="empty-panel">
               <p className="text-muted">The catalog is empty. No products have been added yet.</p>
@@ -147,13 +181,21 @@ export function CatalogOrder({
                   </tr>
                 </thead>
                 <tbody role="rowgroup">
-                  {products.map((product) => {
+                  {shownProducts.map((product) => {
                     const name = product.name || "Untitled product";
                     const quantity = quantities[product.id] ?? "";
+                    const hasCoa = (coas[product.id]?.length ?? 0) > 0;
                     return (
-                      <tr key={product.id} role="row" data-selected={Number(quantity) > 0}>
+                      <tr key={product.id} role="row" data-selected={Number(quantity) > 0} data-has-coa={hasCoa || undefined}>
                         <td role="cell" className="cell-name">
-                          <div className="font-semibold text-heading">{name}</div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-semibold text-heading">{name}</span>
+                            {hasCoa ? (
+                              <span className="chip chip-approved" title="A certificate of analysis is on file for you">
+                                COA on file
+                              </span>
+                            ) : null}
+                          </div>
                           {product.description ? <div className="mt-1 text-sm text-muted">{product.description}</div> : null}
                           <CatalogCoas coas={coas[product.id]} productName={name} />
                         </td>
