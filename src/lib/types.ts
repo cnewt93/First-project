@@ -28,6 +28,24 @@ export type OrderLine = {
   unit_price_cents: number | null;
 };
 
+export type PaymentMethodId = "wire" | "usdc" | "usdt" | "btc" | "other";
+export type CarrierId = "usps" | "ups" | "fedex" | "dhl" | "other";
+
+// Dates are calendar days, YYYY-MM-DD.
+export type OrderPayment = {
+  method: PaymentMethodId;
+  paid_on: string;
+  amount_cents: number;
+  due_cents: number | null;
+  reference: string | null;
+};
+
+export type OrderShipment = {
+  carrier: CarrierId;
+  shipped_on: string;
+  tracking_numbers: string[];
+};
+
 export type Order = {
   id: number;
   company: string;
@@ -38,6 +56,8 @@ export type Order = {
   status: string;
   created_at: string;
   lines: OrderLine[];
+  payment: OrderPayment | null;
+  shipment: OrderShipment | null;
 };
 
 export type Customer = {

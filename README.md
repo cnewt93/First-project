@@ -7,6 +7,7 @@ Wholesale catalog and order desk. Products, SKUs, and prices come from the catal
 - Counterparty catalog and order form (company, contact, quantities)
 - Admin screens to add or edit products, prices, and tests
 - Order review, invoice generation, and PDF fulfillment export
+- Orders desk showing what is outstanding, unpaid, paid and shipped, with payments, carriers and tracking numbers recorded by the operator
 - Payment methods on every invoice, its PDF, and the order confirmation: wire details edited in admin, and cryptocurrency with a 5% saving
 - Catalog and orders stored in the app database
 
