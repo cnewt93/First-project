@@ -38,6 +38,14 @@ Wholesale catalog and order desk. Products, SKUs, and prices come from the catal
 - Customers see a "COA on file" mark on catalog rows they have certificates for, can filter to those products, and find every certificate shared with them in the COA library on their account page.
 - Direct Dropbox sync is planned; for now, download the Dropbox folder and drop it into the inbox.
 
+## Inventory
+
+- Admin, then Inventory: a wholesale order overview (outstanding, not paid, paid but not shipped, shipped this week and month, units committed per product) that links into the Orders tab, and a rough warehouse ledger.
+- The ledger (`inventory_movements`) is append-only. On hand is the sum of a product's movements: received, adjust/count, shipped order, damaged/sample and ShipStation sync. Each product shows on hand, committed (on orders not cancelled and not shipped), available, an editable low-stock threshold and its last movement, with a history and a CSV export.
+- Marking an order shipped writes its shipped movements in the same transaction, once per order line (and batch). Undo shipped or cancelling the order reverses them; restoring an order that is still shipped writes them again.
+- "Sync from ShipStation" reads `GET /v2/inventory` with `SHIPSTATION_API_KEY` (a V2 key from ShipStation Settings > Account > API Settings), matches SKUs, and shows a preview. Apply writes "ShipStation sync" adjustments to the ledger only; nothing is ever written to ShipStation. ShipStation only returns counts for products that use its own inventory feature.
+- Local testing only: `SHIPSTATION_MOCK=1` makes the sync read canned data instead of the API. Production builds ignore it.
+
 ## What is left to fill in
 
 - Test records
