@@ -20,6 +20,14 @@ Wholesale catalog and order desk. Products, SKUs, and prices come from the catal
 - For a forgotten password, the operator creates a reset link in Admin, then Access. It works once and expires after 24 hours.
 - Registration and order emails need `GMAIL_USER` and `GMAIL_APP_PASSWORD`. Without them nothing is sent, and the registration still appears in Admin.
 
+## Order status emails
+
+- When the operator marks an order paid (in full or in part), shipped, cancelled or restored, the customer is emailed. Password customers get it at their login email; an order with no account uses the email typed on the order. Undo, edits and batch numbers send nothing, except new tracking numbers on a shipment the customer was already told about.
+- Each order in Admin, then Orders, lists the customer emails and whether each was sent. Mark paid, Mark shipped and Cancel have a "Don't email the customer" box.
+- Customers turn the emails off on the account page, or with the link in any email (no login needed).
+- Links in emails use `APP_BASE_URL`, or `https://wholesale-orders-4a71.apps.grok.bot` when it is unset.
+- Local testing only: `MAIL_TEST_TRANSPORT=capture` writes every email to `.mail-capture/` instead of sending it, and `MAIL_TEST_TRANSPORT=fail` makes every send fail. Production builds ignore both.
+
 ## Certificates of analysis
 
 - Admin, then COAs: drag PDFs onto a product (or choose them), give each a COA date, an optional lot and laboratory, and show it to all approved customers or to chosen ones.

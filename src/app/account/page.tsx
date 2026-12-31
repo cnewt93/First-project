@@ -5,12 +5,14 @@ import { listAddresses } from "@/lib/addresses";
 import { HISTORY_LIMIT, listCustomerOrders } from "@/lib/customer-account";
 import { listCoasForViewer } from "@/lib/coas";
 import { siteViewerForPage } from "@/lib/customer-session";
+import { statusEmailsOn } from "@/lib/email-preferences";
 import { listProductsForViewer } from "@/lib/prices";
 import { CoaLibrary } from "../coa-library";
 import { CustomerLogout } from "../customer-logout";
 import { PageBand } from "../ui";
 import { AccountProfile } from "./account-profile";
 import { AddressBook } from "./address-book";
+import { EmailSettings } from "./email-settings";
 import { OrderHistory } from "./order-history";
 
 export const dynamic = "force-dynamic";
@@ -37,11 +39,12 @@ export default async function AccountPage() {
 
   const account = await getAccessAccount(viewer.stage, viewer.sub);
   const status = account?.status ?? "pending";
-  const [addresses, orders, products, coas] = await Promise.all([
+  const [addresses, orders, products, coas, emailsOn] = await Promise.all([
     listAddresses(viewer.stage, viewer.sub),
     status === "approved" ? listCustomerOrders(viewer) : Promise.resolve([]),
     status === "approved" ? listProductsForViewer(viewer, viewer.stage) : Promise.resolve([]),
     status === "approved" ? listCoasForViewer(viewer.stage, viewer.sub) : Promise.resolve({}),
+    statusEmailsOn(viewer.stage, viewer.sub),
   ]);
   const badge = STATUS[status];
 
@@ -80,6 +83,8 @@ export default async function AccountPage() {
         />
 
         <AddressBook addresses={addresses} />
+
+        <EmailSettings email={viewer.email} on={emailsOn} />
 
         <section className="desk-panel" id="coa-library" aria-labelledby="coa-library-heading">
           <h2 id="coa-library-heading" className="card-title">

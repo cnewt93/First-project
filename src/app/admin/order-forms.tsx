@@ -21,6 +21,15 @@ function readCents(value: string): number | null {
   return /^\d{1,12}(\.\d{1,2})?$/.test(text) ? Math.round(Number(text) * 100) : null;
 }
 
+export function QuietBox({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <label className="mt-3 flex items-start gap-2 sm:col-span-2">
+      <input className="mt-0.5 size-4 accent-green-600" type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      Don&apos;t email the customer
+    </label>
+  );
+}
+
 function FormButtons({ label, pending, onCancel }: { label: string; pending: boolean; onCancel: () => void }) {
   return (
     <div className="flex flex-wrap gap-2 sm:col-span-2">
@@ -53,6 +62,7 @@ export function PaymentForm({
   const [amount, setAmount] = useState(formatMoney(saved?.amount_cents ?? total));
   const [reference, setReference] = useState(saved?.reference ?? "");
   const [paidInFull, setPaidInFull] = useState(saved ? saved.due_cents !== null : false);
+  const [quiet, setQuiet] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
@@ -75,7 +85,7 @@ export function PaymentForm({
     }
     setError("");
     setPending(true);
-    const problem = await onSave({ method, paidOn, amountCents: cents, reference, paidInFull }, paid);
+    const problem = await onSave({ method, paidOn, amountCents: cents, reference, paidInFull, notifyCustomer: !quiet }, paid);
     setPending(false);
     if (problem) setError(problem);
   }
@@ -128,6 +138,7 @@ export function PaymentForm({
         </p>
       ) : null}
       {method && outcome ? <p className="font-medium sm:col-span-2" aria-live="polite">{outcome}</p> : null}
+      <QuietBox checked={quiet} onChange={setQuiet} />
       {error ? <p className="text-danger sm:col-span-2" role="alert">{error}</p> : null}
       <FormButtons label="Save payment" pending={pending || busy} onCancel={onCancel} />
     </form>
@@ -153,6 +164,7 @@ export function ShippingForm({
   const [shippedOn, setShippedOn] = useState(shipment?.shipped_on ?? today);
   const [tracking, setTracking] = useState(shipment?.tracking_numbers.join("\n") ?? "");
   const [drafts, setDrafts] = useState(() => startDrafts(order));
+  const [quiet, setQuiet] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
@@ -172,6 +184,7 @@ export function ShippingForm({
       shippedOn,
       trackingNumbers,
       batches: read.lines.length > 0 ? read.lines : undefined,
+      notifyCustomer: !quiet,
     });
     setPending(false);
     if (problem) setError(problem);
@@ -216,6 +229,7 @@ export function ShippingForm({
           />
         </div>
       )}
+      <QuietBox checked={quiet} onChange={setQuiet} />
       {error ? <p className="text-danger sm:col-span-2" role="alert">{error}</p> : null}
       <FormButtons label="Save shipping" pending={pending || busy} onCancel={onCancel} />
     </form>

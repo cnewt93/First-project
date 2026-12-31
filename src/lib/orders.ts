@@ -187,10 +187,22 @@ export async function getOrder(stage: string, id: number): Promise<Order | null>
   return mapOrder(order, lines.map((line) => mapLine(line, batches)));
 }
 
+// The order's status, payment and shipment, locked until the transaction ends so a doubled
+// request waits and then sees this one's change. Lines are left empty: they never change here.
+export async function lockOrder(query: Query, stage: string, id: number): Promise<Order | null> {
+  const rows = await query<OrderRow>(`${ORDER_SELECT} where o.app_stage = $1 and o.id = $2 for update of o`, [stage, id]);
+  return rows[0] ? mapOrder(rows[0], []) : null;
+}
+
 // Each write below is one statement that checks the stage itself, and returns false when
 // the order is missing or was cancelled in the meantime.
-export async function savePayment(stage: string, id: number, payment: OrderPayment): Promise<boolean> {
-  const rows = await sql(
+export async function savePayment(
+  stage: string,
+  id: number,
+  payment: OrderPayment,
+  query: Query = sql,
+): Promise<boolean> {
+  const rows = await query(
     `insert into order_payments (order_id, method, paid_on, amount_cents, due_cents, reference)
      select o.id, $3::text, $4::date, $5::bigint, $6::bigint, $7::text
      from orders o
@@ -247,8 +259,9 @@ export async function setOrderStatus(
   stage: string,
   id: number,
   status: "submitted" | "cancelled",
+  query: Query = sql,
 ): Promise<boolean> {
-  const rows = await sql(`update orders set status = $3 where app_stage = $1 and id = $2 returning id`, [
+  const rows = await query(`update orders set status = $3 where app_stage = $1 and id = $2 returning id`, [
     stage,
     id,
     status,

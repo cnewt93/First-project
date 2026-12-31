@@ -9,6 +9,7 @@ import type { AdminCoa } from "@/lib/coa-format";
 import type { AliasLists, InboxItem } from "@/lib/coa-inbox";
 import type { PaymentSettings } from "@/lib/payment-methods";
 import { AdminAccess } from "./admin-access";
+import type { OrderEmail } from "@/lib/status-email";
 import { AdminOrders } from "./admin-orders";
 import { AdminCoas } from "./admin-coas";
 import { AdminPrices } from "./admin-prices";
@@ -64,6 +65,7 @@ function draftFromTest(test: ProductTest): TestDraft {
 export function AdminDesk({
   products,
   orders,
+  orderEmails,
   batches,
   customers,
   accounts,
@@ -77,6 +79,7 @@ export function AdminDesk({
 }: {
   products: Product[];
   orders: Order[];
+  orderEmails: Record<number, OrderEmail[]>;
   batches: Batch[];
   customers: Customer[];
   accounts: AccessAccount[];
@@ -380,7 +383,7 @@ export function AdminDesk({
       </section>
       ) : null}
 
-      {tab === "orders" ? <AdminOrders orders={orders} batches={batches} /> : null}
+      {tab === "orders" ? <AdminOrders orders={orders} emails={orderEmails} batches={batches} /> : null}
 
       {tab === "access" ? (
         <AdminAccess accounts={accounts} send={send} setMessage={setMessage} onSetPrices={openPrices} />
