@@ -285,6 +285,20 @@
     color: var(--color-green-700);
   }
 
+  .btn-quiet[aria-pressed="true"] {
+    background: var(--color-forest-700);
+    border-color: var(--color-forest-700);
+    color: #fff;
+  }
+
+  .btn-danger {
+    background: var(--color-danger);
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: #8f1d1d;
+  }
+
   .btn-ghost-light {
     background: transparent;
     border-color: rgb(255 255 255 / 0.3);

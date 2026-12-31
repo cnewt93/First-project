@@ -13,7 +13,7 @@ import type { CarrierId, Order, OrderShipment, PaymentMethodId } from "@/lib/typ
 import { formatMoney } from "@/lib/validate";
 import { usd } from "./order-format";
 
-const inputClass = "w-full min-w-0 rounded-lg border border-line bg-paper px-3 py-2";
+const inputClass = "input input-sm";
 
 function readCents(value: string): number | null {
   const text = value.replace(/[$,\s]/g, "");
@@ -23,10 +23,10 @@ function readCents(value: string): number | null {
 function FormButtons({ label, pending, onCancel }: { label: string; pending: boolean; onCancel: () => void }) {
   return (
     <div className="flex flex-wrap gap-2 sm:col-span-2">
-      <button className="rounded-lg bg-accent px-3 py-2 text-accent-ink disabled:opacity-60" type="submit" disabled={pending}>
+      <button className="btn btn-sm" type="submit" disabled={pending}>
         {pending ? "Saving…" : label}
       </button>
-      <button className="rounded-lg border border-line px-3 py-2" type="button" disabled={pending} onClick={onCancel}>
+      <button className="btn btn-quiet btn-sm" type="button" disabled={pending} onClick={onCancel}>
         Close without saving
       </button>
     </div>
@@ -86,8 +86,8 @@ export function PaymentForm({
   }
 
   return (
-    <form className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={submit}>
-      <label className="grid content-start gap-1">
+    <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={submit}>
+      <label className="field">
         Paid by
         <select className={inputClass} value={method} onChange={(event) => chooseMethod(event.target.value as PaymentMethodId)} required>
           <option value="" disabled>
@@ -100,15 +100,15 @@ export function PaymentForm({
           ))}
         </select>
       </label>
-      <label className="grid content-start gap-1">
+      <label className="field">
         Date paid
         <input className={inputClass} type="date" value={paidOn} max={today} onChange={(event) => setPaidOn(event.target.value)} required />
       </label>
-      <label className="grid content-start gap-1">
+      <label className="field">
         {saved ? "Total received so far ($)" : "Amount received ($)"}
         <input className={inputClass} inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} maxLength={20} required />
       </label>
-      <label className="grid content-start gap-1">
+      <label className="field">
         Reference (optional)
         <input className={inputClass} value={reference} onChange={(event) => setReference(event.target.value)} maxLength={REFERENCE_MAX} autoComplete="off" />
       </label>
@@ -116,7 +116,7 @@ export function PaymentForm({
         <div className="sm:col-span-2">
           <p>A price on this order is not set, so the amount due is unknown.</p>
           <label className="mt-2 flex items-start gap-2">
-            <input className="mt-1" type="checkbox" checked={paidInFull} onChange={(event) => setPaidInFull(event.target.checked)} />
+            <input className="mt-0.5 size-4 accent-green-600" type="checkbox" checked={paidInFull} onChange={(event) => setPaidInFull(event.target.checked)} />
             This payment covers the whole order
           </label>
         </div>
@@ -127,7 +127,7 @@ export function PaymentForm({
         </p>
       ) : null}
       {method && outcome ? <p className="font-medium sm:col-span-2" aria-live="polite">{outcome}</p> : null}
-      {error ? <p className="text-red-800 sm:col-span-2" role="alert">{error}</p> : null}
+      {error ? <p className="text-danger sm:col-span-2" role="alert">{error}</p> : null}
       <FormButtons label="Save payment" pending={pending || busy} onCancel={onCancel} />
     </form>
   );
@@ -162,8 +162,8 @@ export function ShippingForm({
   }
 
   return (
-    <form className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={submit}>
-      <label className="grid content-start gap-1">
+    <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={submit}>
+      <label className="field">
         Carrier
         <select className={inputClass} value={carrier} onChange={(event) => setCarrier(event.target.value as CarrierId)} required>
           <option value="" disabled>
@@ -176,16 +176,16 @@ export function ShippingForm({
           ))}
         </select>
       </label>
-      <label className="grid content-start gap-1">
+      <label className="field">
         Ship date
         <input className={inputClass} type="date" value={shippedOn} max={today} onChange={(event) => setShippedOn(event.target.value)} required />
       </label>
-      <label className="grid gap-1 sm:col-span-2">
+      <label className="field sm:col-span-2">
         Tracking numbers, one per line
         <textarea className={`min-h-20 ${inputClass}`} value={tracking} onChange={(event) => setTracking(event.target.value)} maxLength={2000} autoComplete="off" spellCheck={false} />
-        <span className="text-muted">Leave blank if you do not have one yet. You can add it later.</span>
+        <span className="font-normal text-muted">Leave blank if you do not have one yet. You can add it later.</span>
       </label>
-      {error ? <p className="text-red-800 sm:col-span-2" role="alert">{error}</p> : null}
+      {error ? <p className="text-danger sm:col-span-2" role="alert">{error}</p> : null}
       <FormButtons label="Save shipping" pending={pending || busy} onCancel={onCancel} />
     </form>
   );
