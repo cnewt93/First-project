@@ -49,10 +49,10 @@ export function AccessRequest({
 
   return (
     <section className="rounded-2xl border border-line bg-card p-6">
-      <p className="text-sm text-muted">Approval required</p>
-      <h1 className="mt-1 text-3xl font-semibold tracking-tight">Wholesale access</h1>
+      <p className="text-sm text-muted">Registration</p>
+      <h2 className="mt-1 text-2xl font-semibold tracking-tight">Register for wholesale access</h2>
       <p className="mt-2 max-w-2xl text-muted">
-        The catalog stays closed until the wholesale operator approves this account.
+        Create the account by registering the company and contact. The catalog stays closed until the wholesale operator approves it.
       </p>
       {viewerName ? (
         <p className="mt-3 text-sm text-muted">
@@ -121,7 +121,7 @@ export function AccessRequest({
         </label>
         {error ? <p className="text-sm text-red-800 sm:col-span-2">{error}</p> : null}
         <button className="w-fit rounded-lg bg-accent px-4 py-2 text-accent-ink" type="submit" disabled={pending}>
-          {status ? "Update request" : "Request access"}
+          {status ? "Update registration" : "Register"}
         </button>
       </form>
     </section>
