@@ -332,7 +332,7 @@ function ProductCoas({
 
       <div
         className={`mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border-2 border-dashed px-4 py-3 text-sm transition-colors ${
-          dragging ? "border-green-600 bg-white text-green-800" : "border-line-strong bg-gray-50 text-muted"
+          dragging ? "border-green-600 bg-card text-green-800" : "border-line-strong bg-gray-50 text-muted"
         }`}
       >
         <span className={dragging ? "font-semibold" : ""}>{dragging ? `Drop to add PDFs to ${name}` : "Drag COA PDFs here, or"}</span>

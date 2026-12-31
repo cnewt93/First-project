@@ -447,7 +447,7 @@ function PriceTable({
             // Both buttons stay out of the tab order so Tab goes down the prices. Typing does the same work.
             const canReset = account !== null && row.saved !== null && row.text.trim() !== "";
             const canUndo = row.dirty && !row.conflict;
-            const tint = row.dirty ? "bg-[#fffaed]" : "";
+            const tint = row.dirty ? "bg-warn-soft" : "";
             const divider = note ? "" : "border-b border-line/70";
             const muted = hiddenTone(product);
             const shade = product.hidden && !row.dirty ? "bg-gray-50" : "";

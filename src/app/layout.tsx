@@ -5,6 +5,7 @@ import { CustomerLogout } from "./customer-logout";
 import "./globals.css";
 import { SiteFooter } from "./site-footer";
 import { AccountLink, SiteHeader } from "./site-header";
+import { themeScript } from "./theme";
 import { Icon } from "./ui";
 
 const poppins = Poppins({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-poppins" });
@@ -24,7 +25,10 @@ export default async function RootLayout({
 }>) {
   const loggedIn = (await siteViewerForPage())?.kind === "customer";
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={`${poppins.variable} ${jetbrains.variable}`}>
+    <html lang="en" data-scroll-behavior="smooth" className={`${poppins.variable} ${jetbrains.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="flex min-h-screen flex-col">
         <aside className="announcement-bar" aria-label="Pack size">
           Items are in 10 packs unless otherwise specified.

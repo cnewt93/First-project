@@ -5,7 +5,7 @@ import { orderTotalCents, type Order } from "@/lib/orders";
 import type { PaymentMethods as Methods } from "@/lib/payment-methods";
 import { formatInvoiceDate, formatMoney } from "@/lib/validate";
 import { PaymentMethods } from "./payment-methods";
-import { PageBand } from "./ui";
+import { BrandLogo, PageBand } from "./ui";
 
 function money(cents: number | null): string {
   return cents === null ? "—" : `$${formatMoney(cents)}`;
@@ -46,7 +46,9 @@ export function InvoiceView({
 
         <article className="invoice card p-6 shadow-float sm:p-12">
           <div className="flex flex-wrap items-start justify-between gap-6 border-b-2 border-green-600 pb-7">
-            <img src="/orbitrex-peptides.png" alt="Orbitrex Peptides" width={329} height={83} className="h-14 w-auto" />
+            <span>
+              <BrandLogo alt="Orbitrex Peptides" className="h-14 w-auto" />
+            </span>
             <div className="text-left sm:text-right">
               <p className="eyebrow">Invoice</p>
               <h1 className="mt-1 text-3xl font-bold tracking-tight">Order {order.id}</h1>

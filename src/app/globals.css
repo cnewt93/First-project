@@ -32,14 +32,26 @@
 
   --color-paper: #ffffff;
   --color-card: #ffffff;
+  --color-field: #ffffff;
   --color-ink: var(--color-gray-900);
   --color-heading: var(--color-forest-700);
   --color-muted: var(--color-gray-600);
   --color-line: var(--color-gray-200);
   --color-line-strong: var(--color-gray-300);
+  --color-input-line: #8b968f;
   --color-accent: var(--color-green-600);
+  --color-accent-hover: var(--color-green-700);
   --color-accent-ink: #ffffff;
+  --color-selected: var(--color-forest-700);
   --color-danger: #b32626;
+  --color-danger-fill: #b32626;
+  --color-danger-fill-hover: #8f1d1d;
+  --color-warn-soft: #fffaed;
+  --color-warn-line: #ecca7a;
+  --color-warn-ink: #6b4e00;
+  --color-error-soft: #fdf3f3;
+  --color-error-line: #eda9a9;
+  --color-error-ink: #9b1c1c;
 
   --shadow-soft: 0 1px 3px rgba(14, 63, 35, 0.06), 0 1px 2px rgba(14, 63, 35, 0.04);
   --shadow-lift: 0 4px 12px rgba(14, 63, 35, 0.06), 0 2px 4px rgba(14, 63, 35, 0.04);
@@ -53,9 +65,81 @@
   --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, monospace;
 }
 
+@custom-variant dark {
+  @media screen {
+    &:where(.dark, .dark *) {
+      @slot;
+    }
+  }
+}
+
 :root {
   --header-height: 5.5rem;
   --glow-green: 32 157 80;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%231a3c28'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  color-scheme: light;
+}
+
+/* The inline script in layout.tsx puts .dark on <html> before first paint. Screen only,
+   so printing always uses the light tokens above. Grays and greens are flipped rather
+   than renamed, so bg-gray-50, text-green-700 and the like keep their roles in dark. */
+@media screen {
+  html.dark {
+    color-scheme: dark;
+    --glow-green: 92 207 133;
+    --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%23e3f2e8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+    --color-green-50: #0f2619;
+    --color-green-100: #143322;
+    --color-green-200: #1d4a2f;
+    --color-green-300: #2a6a43;
+    --color-green-400: #3e9a5f;
+    --color-green-500: #4cbf75;
+    --color-green-600: #5ccf85;
+    --color-green-700: #7ddb9e;
+    --color-green-800: #a7e8bd;
+    --color-green-900: #cdf3d9;
+
+    --color-gray-50: #14201a;
+    --color-gray-100: #1a2720;
+    --color-gray-200: #2a3a31;
+    --color-gray-300: #3b4d42;
+    --color-gray-400: #5f7066;
+    --color-gray-500: #8a988f;
+    --color-gray-600: #a9b5ad;
+    --color-gray-700: #c5cec8;
+    --color-gray-800: #dce3de;
+    --color-gray-900: #eef3f0;
+
+    --color-paper: #0b1410;
+    --color-card: #101b15;
+    --color-field: #0d1712;
+    --color-ink: #eef3f0;
+    --color-heading: #e3f2e8;
+    --color-muted: #a9b5ad;
+    --color-line: #2a3a31;
+    --color-line-strong: #3b4d42;
+    --color-input-line: #6f8076;
+    --color-accent: #1a8443;
+    --color-accent-hover: #166b37;
+    --color-selected: #1a8443;
+    --color-danger: #ff9b94;
+    --color-warn-soft: #2a2108;
+    --color-warn-line: #7a5f1c;
+    --color-warn-ink: #f2cf72;
+    --color-error-soft: #2e1212;
+    --color-error-line: #8a3434;
+    --color-error-ink: #ffb0a8;
+
+    --shadow-soft: 0 1px 3px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.3);
+    --shadow-lift: 0 4px 12px rgb(0 0 0 / 0.45), 0 2px 4px rgb(0 0 0 / 0.3);
+    --shadow-float: 0 12px 32px rgb(0 0 0 / 0.55), 0 4px 8px rgb(0 0 0 / 0.35);
+  }
+
+  html.dark ::selection {
+    background: var(--color-green-200);
+    color: #fff;
+  }
 }
 
 @media (max-width: 720px) {
@@ -70,7 +154,7 @@
   }
 
   body {
-    background: #fff;
+    background: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: 15px;
@@ -101,7 +185,7 @@
   }
 
   [data-theme="dark"] :focus-visible {
-    outline-color: var(--color-green-300);
+    outline-color: #84d09e;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -225,8 +309,8 @@
     padding: 11px 28px;
     border: 1px solid transparent;
     border-radius: 999px;
-    background: var(--color-green-600);
-    color: #fff;
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
     font-size: 16px;
     font-weight: 500;
     line-height: 1.5;
@@ -242,7 +326,7 @@
   }
 
   .btn:hover {
-    background: var(--color-green-700);
+    background: var(--color-accent-hover);
     box-shadow: var(--shadow-lift);
     transform: translateY(-1px);
   }
@@ -261,19 +345,19 @@
   }
 
   .btn-outline {
-    background: #fff;
+    background: var(--color-card);
     border-color: var(--color-green-600);
     color: var(--color-green-700);
     box-shadow: none;
   }
 
   .btn-outline:hover {
-    background: var(--color-green-600);
-    color: #fff;
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
   }
 
   .btn-quiet {
-    background: #fff;
+    background: var(--color-card);
     border-color: var(--color-line-strong);
     color: var(--color-heading);
     box-shadow: none;
@@ -286,17 +370,17 @@
   }
 
   .btn-quiet[aria-pressed="true"] {
-    background: var(--color-forest-700);
-    border-color: var(--color-forest-700);
+    background: var(--color-selected);
+    border-color: var(--color-selected);
     color: #fff;
   }
 
   .btn-danger {
-    background: var(--color-danger);
+    background: var(--color-danger-fill);
   }
 
   .btn-danger:hover:not(:disabled) {
-    background: #8f1d1d;
+    background: var(--color-danger-fill-hover);
   }
 
   .btn-ghost-light {
@@ -334,13 +418,13 @@
 
   /* ---- Cards ---- */
   .card {
-    background: #fff;
+    background: var(--color-card);
     border: 1px solid var(--color-line);
     border-radius: 16px;
   }
 
   .form-card {
-    background: #fff;
+    background: var(--color-card);
     border: 1px solid var(--color-line);
     border-radius: 16px;
     padding: clamp(22px, 3vw, 36px);
@@ -375,9 +459,9 @@
     min-width: 0;
     min-height: 48px;
     padding: 11px 14px;
-    border: 1px solid #8b968f;
+    border: 1px solid var(--color-input-line);
     border-radius: 6px;
-    background-color: #fff;
+    background-color: var(--color-field);
     color: var(--color-ink);
     font-family: inherit;
     font-size: 16px;
@@ -425,7 +509,7 @@
   select.input {
     appearance: none;
     padding-right: 40px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke-width='2' stroke='%231a3c28'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: var(--select-arrow);
     background-repeat: no-repeat;
     background-position: right 14px center;
     background-size: 16px;
@@ -455,15 +539,15 @@
   }
 
   .notice-warn {
-    background: #fffaed;
-    border-color: #ecca7a;
-    color: #5f4500;
+    background: var(--color-warn-soft);
+    border-color: var(--color-warn-line);
+    color: var(--color-warn-ink);
   }
 
   .notice-error {
-    background: #fdf3f3;
-    border-color: #eda9a9;
-    color: #9b1c1c;
+    background: var(--color-error-soft);
+    border-color: var(--color-error-line);
+    color: var(--color-error-ink);
   }
 
   .chip {
@@ -499,15 +583,15 @@
   }
 
   .chip-pending {
-    background: #fffaed;
-    border-color: #ecca7a;
-    color: #6b4e00;
+    background: var(--color-warn-soft);
+    border-color: var(--color-warn-line);
+    color: var(--color-warn-ink);
   }
 
   .chip-denied {
-    background: #fdf3f3;
-    border-color: #eda9a9;
-    color: #9b1c1c;
+    background: var(--color-error-soft);
+    border-color: var(--color-error-line);
+    color: var(--color-error-ink);
   }
 
   /* ---- Announcement bar and header ---- */
@@ -524,7 +608,7 @@
     position: sticky;
     top: 0;
     z-index: 100;
-    background: #fff;
+    background: var(--color-paper);
     border-bottom: 1px solid var(--color-line);
   }
 
@@ -583,6 +667,56 @@
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+
+  .header-tools {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .theme-switch {
+    display: inline-flex;
+    flex: none;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 999px;
+    background: var(--color-gray-50);
+  }
+
+  .theme-switch label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    color: var(--color-muted);
+    cursor: pointer;
+    transition:
+      background-color 120ms var(--ease-brand),
+      color 120ms var(--ease-brand);
+  }
+
+  .theme-switch label:hover {
+    background: var(--color-card);
+    color: var(--color-heading);
+  }
+
+  .theme-switch label:has(:checked) {
+    background: var(--color-selected);
+    color: #fff;
+  }
+
+  .theme-switch label:has(:focus-visible) {
+    outline: 2px solid var(--color-green-600);
+    outline-offset: 2px;
+  }
+
+  .theme-switch svg {
+    width: 18px;
+    height: 18px;
   }
 
   .account-link {
@@ -667,7 +801,7 @@
     margin: 0;
     padding: 24px;
     overflow-y: auto;
-    background: #fff;
+    background: var(--color-paper);
     color: var(--color-ink);
     border: 0;
     border-left: 1px solid var(--color-line);
@@ -827,7 +961,7 @@
   .page-band {
     position: relative;
     padding: 28px 0 22px;
-    background: linear-gradient(180deg, var(--color-green-50) 0%, #fff 100%);
+    background: linear-gradient(180deg, var(--color-green-50) 0%, var(--color-paper) 100%);
     border-bottom: 1px solid var(--color-green-100);
   }
 
@@ -890,12 +1024,12 @@
   }
 
   .tab:hover {
-    background: #fff;
+    background: var(--color-card);
     color: var(--color-heading);
   }
 
   .tab[aria-pressed="true"] {
-    background: var(--color-forest-700);
+    background: var(--color-selected);
     color: #fff;
   }
 
@@ -940,7 +1074,7 @@
   .desk-panel {
     margin-top: 32px;
     padding: 20px;
-    background: #fff;
+    background: var(--color-card);
     border: 1px solid var(--color-line);
     border-radius: 16px;
   }
@@ -1127,9 +1261,9 @@
     display: inline-flex;
     align-items: center;
     overflow: hidden;
-    border: 1px solid #8b968f;
+    border: 1px solid var(--color-input-line);
     border-radius: 999px;
-    background: #fff;
+    background: var(--color-field);
   }
 
   .stepper:focus-within {
@@ -1235,7 +1369,7 @@
   }
 
   .footer-link:hover {
-    color: var(--color-green-300);
+    color: #84d09e;
     text-decoration: underline;
     text-underline-offset: 3px;
   }
