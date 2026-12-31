@@ -63,6 +63,8 @@ export function parsePriceCents(value: unknown): number | null | "invalid" {
   return cents;
 }
 
+export const PRICE_HELP = "Enter a price like 12.50, without $ or commas, up to 1000000.";
+
 export function parseQuantity(value: unknown): number | null {
   const quantity = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100_000) return null;
