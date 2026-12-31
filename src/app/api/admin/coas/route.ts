@@ -15,7 +15,7 @@ function fail(error: string, status: number) {
 }
 
 /** Reads the body, but stops as soon as it passes the limit instead of holding all of it. */
-async function readCapped(request: Request): Promise<Uint8Array | "too-large" | null> {
+async function readCapped(request: Request): Promise<Buffer | "too-large" | null> {
   const declared = Number(request.headers.get("content-length") ?? "");
   if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return "too-large";
   if (!request.body) return null;
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
 
   let form: FormData;
   try {
-    form = await new Response(body, { headers: { "content-type": contentType } }).formData();
+    form = await new Response(body as Uint8Array<ArrayBuffer>, { headers: { "content-type": contentType } }).formData();
   } catch {
     return fail("The upload could not be read. Try again.", 400);
   }

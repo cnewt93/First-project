@@ -64,7 +64,9 @@ function detailProblem(details: Details): string | null {
   return null;
 }
 
-function upload(productId: number, item: Queued, onProgress: (percent: number) => void): Promise<string | null> {
+type UploadOutcome = { error: string; final: boolean } | null;
+
+function upload(productId: number, item: Queued, onProgress: (percent: number) => void): Promise<UploadOutcome> {
   const form = new FormData();
   form.append("productId", String(productId));
   form.append("coaDate", item.coaDate);
@@ -83,10 +85,13 @@ function upload(productId: number, item: Queued, onProgress: (percent: number) =
     request.onload = () => {
       if (request.status >= 200 && request.status < 300) return resolve(null);
       const payload = request.response as { error?: string } | null;
-      if (request.status === 413) return resolve(payload?.error || "Each COA must be a PDF of 10 MB or less.");
-      resolve(payload?.error || `The upload failed (error ${request.status}).`);
+      // The file itself was refused, so sending it again cannot help.
+      const final = request.status === 413 || request.status === 415;
+      if (request.status === 413) return resolve({ error: payload?.error || "Each COA must be a PDF of 10 MB or less.", final });
+      resolve({ error: payload?.error || `The upload failed (error ${request.status}).`, final });
     };
-    request.onerror = () => resolve("The upload did not reach the server. Check the connection and try again.");
+    request.onerror = () =>
+      resolve({ error: "The upload did not reach the server. Check the connection and try again.", final: false });
     request.send(form);
   });
 }
@@ -266,7 +271,7 @@ function ProductCoas({
     if (!response?.ok) return setRowError(payload?.error || "The COA could not be saved.");
     setEditing(null);
     setDraft(null);
-    onNotice({ tone: "ok", text: `Saved ${coaLabel(draft)} for ${name}.` });
+    onNotice({ tone: "ok", text: `Saved ${coaLabel({ coa_date: draft.coaDate })} for ${name}.` });
     router.refresh();
   }
 
@@ -639,13 +644,13 @@ export function AdminCoas({
       if (!item || item.state === "uploading" || item.state === "rejected") continue;
       const problem = detailProblem(item);
       if (problem) {
-        change(product.id, key, { state: "failed", error: problem });
+        change(product.id, key, { state: "ready", error: problem });
         continue;
       }
       change(product.id, key, { state: "uploading", progress: 0, error: "" });
-      const error = await upload(product.id, item, (progress) => change(product.id, key, { progress }));
-      if (error) {
-        change(product.id, key, { state: "failed", error });
+      const outcome = await upload(product.id, item, (progress) => change(product.id, key, { progress }));
+      if (outcome) {
+        change(product.id, key, { state: outcome.final ? "rejected" : "failed", error: outcome.error });
       } else {
         uploaded += 1;
         change(product.id, key, null);

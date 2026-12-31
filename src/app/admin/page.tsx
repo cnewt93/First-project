@@ -1,6 +1,7 @@
 import { adminFromPage } from "@/lib/admin-session";
 import { listProducts } from "@/lib/catalog";
 import { listAccessAccounts } from "@/lib/access";
+import { listCoasForAdmin } from "@/lib/coas";
 import { listCustomers } from "@/lib/customers";
 import { listOrders } from "@/lib/orders";
 import { getPaymentSettings } from "@/lib/payment";
@@ -24,13 +25,14 @@ export default async function AdminPage() {
     );
   }
 
-  const [products, orders, customers, payment, accounts, customPrices] = await Promise.all([
+  const [products, orders, customers, payment, accounts, customPrices, coas] = await Promise.all([
     listProducts(admin.stage),
     listOrders(admin.stage),
     listCustomers(admin.stage),
     getPaymentSettings(admin.stage),
     listAccessAccounts(admin.stage),
     listAllCustomerPrices(admin.stage),
+    listCoasForAdmin(admin.stage),
   ]);
   return (
     <>
@@ -41,6 +43,7 @@ export default async function AdminPage() {
         customers={customers}
         accounts={accounts}
         customPrices={customPrices}
+        coas={coas}
         payment={payment}
         viewerName={admin.name}
         simulated={admin.simulated}
