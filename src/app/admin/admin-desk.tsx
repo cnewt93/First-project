@@ -1,12 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import type { AccessAccount } from "@/lib/access";
 import type { Customer, Order, Product, ProductTest } from "@/lib/types";
 import { formatMoney } from "@/lib/validate";
+import { AdminAccess } from "./admin-access";
 
-type AdminTab = "products" | "orders" | "customers";
+type AdminTab = "products" | "orders" | "customers" | "access";
+
+type CustomPrice = {
+  viewer_sub: string;
+  product_id: number;
+  price_cents: number;
+};
 
 type ProductDraft = {
   name: string;
@@ -51,6 +59,8 @@ export function AdminDesk({
   products,
   orders,
   customers,
+  accounts,
+  customPrices,
   paymentDetails,
   viewerName,
   simulated,
@@ -58,12 +68,21 @@ export function AdminDesk({
   products: Product[];
   orders: Order[];
   customers: Customer[];
+  accounts: AccessAccount[];
+  customPrices: CustomPrice[];
   paymentDetails: string;
   viewerName: string;
   simulated: boolean;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<AdminTab>("products");
+
+  useEffect(() => {
+    const hash = window.location.hash.replace("#", "");
+    if (hash === "products" || hash === "orders" || hash === "customers" || hash === "access") {
+      setTab(hash);
+    }
+  }, []);
   const [paymentDraft, setPaymentDraft] = useState(paymentDetails);
   const [productDraft, setProductDraft] = useState<ProductDraft>(emptyProduct);
   const [editingProductId, setEditingProductId] = useState<number | null>(null);
@@ -124,7 +143,7 @@ export function AdminDesk({
         <p className="text-sm text-muted">Locked operator desk</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight">Admin</h1>
         <p className="mt-2 max-w-2xl text-muted">
-          This page is locked to the wholesale operator. Add or edit products, prices, and tests. Review orders, generate an invoice, and export a PDF fulfillment form.
+          This page is locked to the wholesale operator. Approve catalog access, set a customer’s prices, add or edit products and tests, and review orders.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           {(
@@ -132,13 +151,17 @@ export function AdminDesk({
               ["products", "Products"],
               ["orders", "Orders"],
               ["customers", "Registered customers"],
+              ["access", "Access"],
             ] as const
           ).map(([id, label]) => (
             <button
               key={id}
               className={`rounded-lg px-3 py-2 text-sm ${tab === id ? "bg-accent text-accent-ink" : "border border-line"}`}
               type="button"
-              onClick={() => setTab(id)}
+              onClick={() => {
+                setTab(id);
+                window.location.hash = id;
+              }}
             >
               {label}
             </button>
@@ -347,6 +370,10 @@ export function AdminDesk({
           </ul>
         )}
       </section>
+      ) : null}
+
+      {tab === "access" ? (
+        <AdminAccess products={products} accounts={accounts} customPrices={customPrices} send={send} setMessage={setMessage} />
       ) : null}
 
       {tab === "customers" ? (

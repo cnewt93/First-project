@@ -1,9 +1,11 @@
 import { headers } from "next/headers";
 import { dataStage, isAdmin, viewerFromHeaders } from "@/lib/auth";
 import { listProducts } from "@/lib/catalog";
+import { listAccessAccounts } from "@/lib/access";
 import { listCustomers } from "@/lib/customers";
 import { listOrders } from "@/lib/orders";
 import { getPaymentDetails } from "@/lib/payment";
+import { listAllCustomerPrices } from "@/lib/prices";
 import { AdminDesk } from "./admin-desk";
 
 export const dynamic = "force-dynamic";
@@ -21,17 +23,21 @@ export default async function AdminPage() {
   }
 
   const stage = dataStage(viewer);
-  const [products, orders, customers, paymentDetails] = await Promise.all([
+  const [products, orders, customers, paymentDetails, accounts, customPrices] = await Promise.all([
     listProducts(stage),
     listOrders(stage),
     listCustomers(stage),
     getPaymentDetails(stage),
+    listAccessAccounts(stage),
+    listAllCustomerPrices(stage),
   ]);
   return (
     <AdminDesk
       products={products}
       orders={orders}
       customers={customers}
+      accounts={accounts}
+      customPrices={customPrices}
       paymentDetails={paymentDetails}
       viewerName={viewer.name}
       simulated={viewer.simulated}

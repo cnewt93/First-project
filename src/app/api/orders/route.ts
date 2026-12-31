@@ -1,5 +1,6 @@
+import { requireCatalogAccess } from "@/lib/access";
 import { dataStage, noStore, requirePerson } from "@/lib/auth";
-import { listProducts } from "@/lib/catalog";
+import { listProductsForViewer } from "@/lib/prices";
 import { saveCustomer } from "@/lib/customers";
 import { sql } from "@/lib/db";
 import { sendOrderReviewEmail } from "@/lib/mail";
@@ -11,6 +12,8 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const viewer = await requirePerson(request);
   if (viewer instanceof Response) return viewer;
+  const denied = await requireCatalogAccess(viewer);
+  if (denied) return denied;
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) {
@@ -35,7 +38,7 @@ export async function POST(request: Request) {
   }
 
   const stage = dataStage(viewer);
-  const products = await listProducts(stage);
+  const products = await listProductsForViewer(viewer, stage);
   const byId = new Map(products.map((product) => [product.id, product]));
   const lines: { productId: number; quantity: number }[] = [];
   for (const raw of rawLines) {
