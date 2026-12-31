@@ -76,7 +76,7 @@ function OrderCard({ order, standing }: { order: Order; standing: OrderStanding 
         )}
       </div>
 
-      <table className="data-table mt-4 text-sm">
+      <table className="data-table mt-4 text-sm [&_th]:whitespace-nowrap">
         <thead>
           <tr>
             <th>Item</th>
@@ -93,12 +93,12 @@ function OrderCard({ order, standing }: { order: Order; standing: OrderStanding 
                 {line.sku ? <span className="num block text-[12px] font-normal text-muted">SKU {line.sku}</span> : null}
                 <span className="num block text-[12px] font-normal text-muted sm:hidden">{price(line.unit_price_cents)} each</span>
               </td>
-              <td className="num text-right">
+              <td className="num whitespace-nowrap text-right">
                 {line.quantity}
                 {line.unit?.trim() ? ` ${line.unit.trim()}` : ""}
               </td>
-              <td className="num hidden text-right sm:table-cell">{price(line.unit_price_cents)}</td>
-              <td className="num text-right font-medium">
+              <td className="num hidden whitespace-nowrap text-right sm:table-cell">{price(line.unit_price_cents)}</td>
+              <td className="num whitespace-nowrap text-right font-medium">
                 {line.unit_price_cents === null ? "—" : usd(line.unit_price_cents * line.quantity)}
               </td>
             </tr>
