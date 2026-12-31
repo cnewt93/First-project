@@ -5,13 +5,15 @@ import { useRouter } from "next/navigation";
 import type { AccessAccount } from "@/lib/access";
 import type { Batch, Customer, Order, Product, ProductTest } from "@/lib/types";
 import { formatMoney } from "@/lib/validate";
+import type { AdminCoa } from "@/lib/coa-format";
 import type { PaymentSettings } from "@/lib/payment-methods";
 import { AdminAccess } from "./admin-access";
 import { AdminOrders } from "./admin-orders";
+import { AdminCoas } from "./admin-coas";
 import { AdminPrices } from "./admin-prices";
 import { PaymentSettingsForm, WireDetailsReminder } from "./payment-settings";
 
-type AdminTab = "products" | "prices" | "orders" | "customers" | "access" | "payment";
+type AdminTab = "products" | "coas" | "prices" | "orders" | "customers" | "access" | "payment";
 
 type CustomPrice = {
   viewer_sub: string;
@@ -65,6 +67,7 @@ export function AdminDesk({
   customers,
   accounts,
   customPrices,
+  coas,
   payment,
   viewerName,
   simulated,
@@ -75,6 +78,7 @@ export function AdminDesk({
   customers: Customer[];
   accounts: AccessAccount[];
   customPrices: CustomPrice[];
+  coas: AdminCoa[];
   payment: PaymentSettings;
   viewerName: string;
   simulated: boolean;
@@ -89,7 +93,7 @@ export function AdminDesk({
   useEffect(() => {
     function syncTab() {
       const hash = window.location.hash.replace("#", "");
-      if (hash === "products" || hash === "prices" || hash === "orders" || hash === "customers" || hash === "access" || hash === "payment") {
+      if (hash === "products" || hash === "coas" || hash === "prices" || hash === "orders" || hash === "customers" || hash === "access" || hash === "payment") {
         setTab(hash);
       } else if (hash === "") {
         setTab("products");
@@ -178,6 +182,7 @@ export function AdminDesk({
           {(
             [
               ["products", "Products"],
+              ["coas", "COAs"],
               ["prices", "Prices"],
               ["orders", "Orders"],
               ["customers", "Registered customers"],
@@ -375,6 +380,8 @@ export function AdminDesk({
       {tab === "access" ? (
         <AdminAccess accounts={accounts} send={send} setMessage={setMessage} onSetPrices={openPrices} />
       ) : null}
+
+      {tab === "coas" ? <AdminCoas products={products} accounts={accounts} coas={coas} /> : null}
 
       {tab === "prices" ? (
         <AdminPrices products={products} accounts={accounts} customPrices={customPrices} onSelect={openPrices} leaveRef={leavePrices} />

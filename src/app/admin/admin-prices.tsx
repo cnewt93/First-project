@@ -31,7 +31,7 @@ function optionFor(account: AccessAccount): CustomerOption {
   return { id: account.id, label, detail };
 }
 
-function listCustomers(approved: AccessAccount[]): CustomerOption[] {
+export function listCustomers(approved: AccessAccount[]): CustomerOption[] {
   const options = approved.map((account) => ({ ...optionFor(account), account }));
   const seen = new Map<string, number>();
   const key = (option: CustomerOption) => `${option.label}\n${option.detail}`.toLowerCase();
