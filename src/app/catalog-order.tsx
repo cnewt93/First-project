@@ -5,6 +5,8 @@ import type { AccessAccount } from "@/lib/access";
 import type { Product } from "@/lib/types";
 import { formatMoney } from "@/lib/validate";
 import type { PaymentMethods as Methods } from "@/lib/payment-methods";
+import type { CatalogCoa } from "@/lib/coa-format";
+import { CatalogCoas } from "./catalog-coas";
 import { PaymentMethods } from "./payment-methods";
 
 export function CatalogOrder({
@@ -12,11 +14,13 @@ export function CatalogOrder({
   viewerName,
   simulated,
   account,
+  coas,
 }: {
   products: Product[];
   viewerName: string;
   simulated: boolean;
   account: AccessAccount | null;
+  coas: Record<number, CatalogCoa[]>;
 }) {
   const [company, setCompany] = useState(account?.company ?? "");
   const [contactName, setContactName] = useState(account?.contact_name ?? "");
@@ -138,6 +142,7 @@ export function CatalogOrder({
                         <td role="cell" className="cell-name">
                           <div className="font-semibold text-heading">{name}</div>
                           {product.description ? <div className="mt-1 text-sm text-muted">{product.description}</div> : null}
+                          <CatalogCoas coas={coas[product.id]} productName={name} />
                         </td>
                         <td role="cell" className="cell-sku num text-[13px] text-muted">{product.sku || ""}</td>
                         {showUnits ? <td role="cell" className="cell-unit text-sm">{product.unit || ""}</td> : null}
