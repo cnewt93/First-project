@@ -16,11 +16,12 @@ import {
   type OrderStanding,
 } from "@/lib/order-status";
 import { AddressLines } from "../address-form";
+import { EVENT_LABELS, type OrderEmail } from "@/lib/status-email";
 import type { Batch, Order, OrderLine, OrderShipment } from "@/lib/types";
 import { AdminBatches } from "./admin-batches";
 import { BatchesForm } from "./batch-fields";
 import { BatchHistory } from "./batch-history";
-import { PaymentForm, ShippingForm } from "./order-forms";
+import { PaymentForm, QuietBox, ShippingForm } from "./order-forms";
 import { formatDay, formatOrderDate, usd } from "./order-format";
 
 const FILTERS: { id: OrderFilter; label: string; about: string }[] = [
@@ -38,7 +39,15 @@ const primaryButton = "btn btn-sm";
 
 type Send = (path: string, method: "PUT" | "DELETE", body: unknown, done: string) => Promise<string | null>;
 
-export function AdminOrders({ orders, batches }: { orders: Order[]; batches: Batch[] }) {
+export function AdminOrders({
+  orders,
+  emails,
+  batches,
+}: {
+  orders: Order[];
+  emails: Record<number, OrderEmail[]>;
+  batches: Batch[];
+}) {
   const router = useRouter();
   const [view, setView] = useState<"orders" | "batches">("orders");
   const [batchQuery, setBatchQuery] = useState("");
@@ -250,6 +259,7 @@ export function AdminOrders({ orders, batches }: { orders: Order[]; batches: Bat
                   key={order.id}
                   order={order}
                   standing={standing}
+                  emails={emails[order.id] ?? []}
                   open={open.includes(order.id)}
                   refreshing={refreshing}
                   batches={batches}
@@ -311,6 +321,7 @@ function StandingLabels({ order, standing }: { order: Order; standing: OrderStan
 function OrderRow({
   order,
   standing,
+  emails,
   open,
   refreshing,
   batches,
@@ -320,6 +331,7 @@ function OrderRow({
 }: {
   order: Order;
   standing: OrderStanding;
+  emails: OrderEmail[];
   open: boolean;
   batches: Batch[];
   query: string;
@@ -382,7 +394,7 @@ function OrderRow({
         </ul>
       ) : null}
       <div id={detailId} hidden={!open}>
-        {open ? <OrderDetails order={order} batches={batches} standing={standing} refreshing={refreshing} send={send} /> : null}
+        {open ? <OrderDetails order={order} batches={batches} standing={standing} emails={emails} refreshing={refreshing} send={send} /> : null}
       </div>
     </li>
   );
@@ -449,12 +461,14 @@ function OrderDetails({
   order,
   batches,
   standing,
+  emails,
   refreshing,
   send,
 }: {
   order: Order;
   batches: Batch[];
   standing: OrderStanding;
+  emails: OrderEmail[];
   refreshing: boolean;
   send: Send;
 }) {
@@ -629,13 +643,73 @@ function OrderDetails({
         ) : (
           <ConfirmButton
             label="Cancel order"
-            question={`Cancel order ${order.id} for ${order.company}? It leaves every list except All and counts toward no totals. The customer is not told, and you can restore it later.`}
+            question={`Cancel order ${order.id} for ${order.company}? It leaves every list except All and counts toward no totals. The customer is emailed, and you can restore it later.`}
             confirmLabel="Yes, cancel order"
-            onConfirm={() => send("status", "PUT", { status: "cancelled" }, `${name} is cancelled.`)}
+            offerQuiet
+            onConfirm={(quiet) =>
+              send("status", "PUT", { status: "cancelled", notifyCustomer: !quiet }, `${name} is cancelled.`)
+            }
           />
         )}
       </div>
+
+      <CustomerEmails emails={emails} />
     </div>
+  );
+}
+
+const EMAIL_STATUS: Record<OrderEmail["status"], { label: string; tone: keyof typeof tones }> = {
+  pending: { label: "Sending", tone: "part" },
+  sent: { label: "Sent", tone: "done" },
+  failed: { label: "Failed", tone: "todo" },
+  opted_out: { label: "Not sent: customer opted out", tone: "off" },
+  skipped: { label: "Not sent", tone: "off" },
+};
+
+const SKIP_REASONS: Record<NonNullable<OrderEmail["reason"]>, string> = {
+  operator: "Not sent: you chose not to email",
+  no_recipient: "Not sent: no email address",
+  not_configured: "Not sent: email is not set up",
+  preview: "Not sent: preview",
+};
+
+const emailTime = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "America/Chicago",
+  timeZoneName: "short",
+});
+
+function CustomerEmails({ emails }: { emails: OrderEmail[] }) {
+  return (
+    <section className="min-w-0 lg:col-span-2" aria-label="Customer emails">
+      <h3 className="text-[15px] font-semibold text-heading">Customer emails</h3>
+      {emails.length === 0 ? (
+        <p className="mt-2 text-muted">None yet. The customer is emailed when the order is paid, shipped, cancelled or restored.</p>
+      ) : (
+        <ul className="mt-2 divide-y divide-line/70">
+          {[...emails].reverse().map((email) => {
+            const status = EMAIL_STATUS[email.status];
+            const label = email.status === "skipped" && email.reason ? SKIP_REASONS[email.reason] : status.label;
+            return (
+              <li key={email.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+                <span className="min-w-0">
+                  <span className="font-medium text-heading">{EVENT_LABELS[email.event]}</span>
+                  <span className="block text-muted [overflow-wrap:anywhere]">
+                    {emailTime.format(new Date(email.created_at))}
+                    {email.recipient ? ` · ${email.recipient}` : ""}
+                  </span>
+                </span>
+                <Label tone={status.tone}>{label}</Label>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -659,21 +733,25 @@ function ConfirmButton({
   label,
   question,
   confirmLabel,
+  offerQuiet = false,
   onConfirm,
 }: {
   label: string;
   question: string | null;
   confirmLabel: string;
-  onConfirm: () => Promise<string | null>;
+  // Shows "Don't email the customer" beside the confirm button.
+  offerQuiet?: boolean;
+  onConfirm: (quiet: boolean) => Promise<string | null>;
 }) {
   const [asking, setAsking] = useState(false);
+  const [quiet, setQuiet] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
   async function run() {
     setError("");
     setPending(true);
-    const problem = await onConfirm();
+    const problem = await onConfirm(quiet);
     setPending(false);
     if (problem) setError(problem);
     else setAsking(false);
@@ -698,6 +776,7 @@ function ConfirmButton({
   return (
     <div className="notice notice-error w-full">
       <p>{question}</p>
+      {offerQuiet ? <QuietBox checked={quiet} onChange={setQuiet} /> : null}
       <div className="mt-3 flex flex-wrap gap-2">
         <button className="btn btn-danger btn-sm" type="button" disabled={pending} onClick={run}>
           {confirmLabel}

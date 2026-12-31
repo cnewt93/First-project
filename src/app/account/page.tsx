@@ -4,10 +4,12 @@ import { getAccessAccount } from "@/lib/access";
 import { listAddresses } from "@/lib/addresses";
 import { HISTORY_LIMIT, listCustomerOrders } from "@/lib/customer-account";
 import { siteViewerForPage } from "@/lib/customer-session";
+import { statusEmailsOn } from "@/lib/email-preferences";
 import { CustomerLogout } from "../customer-logout";
 import { PageBand } from "../ui";
 import { AccountProfile } from "./account-profile";
 import { AddressBook } from "./address-book";
+import { EmailSettings } from "./email-settings";
 import { OrderHistory } from "./order-history";
 
 export const dynamic = "force-dynamic";
@@ -34,9 +36,10 @@ export default async function AccountPage() {
 
   const account = await getAccessAccount(viewer.stage, viewer.sub);
   const status = account?.status ?? "pending";
-  const [addresses, orders] = await Promise.all([
+  const [addresses, orders, emailsOn] = await Promise.all([
     listAddresses(viewer.stage, viewer.sub),
     status === "approved" ? listCustomerOrders(viewer) : Promise.resolve([]),
+    statusEmailsOn(viewer.stage, viewer.sub),
   ]);
   const badge = STATUS[status];
 
@@ -75,6 +78,8 @@ export default async function AccountPage() {
         />
 
         <AddressBook addresses={addresses} />
+
+        <EmailSettings email={viewer.email} on={emailsOn} />
 
         <section className="desk-panel" aria-labelledby="order-history">
           <h2 id="order-history" className="card-title">

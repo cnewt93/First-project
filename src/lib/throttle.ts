@@ -83,3 +83,8 @@ export async function throttleAccountChange(viewerSub: string): Promise<Response
 export async function throttlePasswordReset(headerList: Headers): Promise<Response | null> {
   return take([{ scope: "reset-address", key: clientAddress(headerList), max: 30, seconds: QUARTER_HOUR }]);
 }
+
+// Unsubscribe links need no login, so each address gets a bounded number of tries at them.
+export async function throttleUnsubscribe(headerList: Headers): Promise<Response | null> {
+  return take([{ scope: "unsubscribe-address", key: clientAddress(headerList), max: 60, seconds: QUARTER_HOUR }]);
+}

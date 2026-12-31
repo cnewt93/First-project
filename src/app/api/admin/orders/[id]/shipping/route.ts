@@ -1,9 +1,11 @@
+import { after } from "next/server";
 import { dataStage, noStore, requireAdmin } from "@/lib/auth";
 import { parseLineBatches } from "@/lib/batch-rules";
 import { BatchProblem, saveLineBatches } from "@/lib/batches";
-import { transaction } from "@/lib/db";
 import { chicagoDate, parseShipment } from "@/lib/order-status";
-import { clearOrderRecord, saveShipment } from "@/lib/orders";
+import { changeShipment, OrderGone } from "@/lib/order-changes";
+import { deliverStatusEmail } from "@/lib/order-emails";
+import { clearOrderRecord } from "@/lib/orders";
 import { openOrder } from "../open-order";
 
 export const dynamic = "force-dynamic";
@@ -29,19 +31,20 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   if ("error" in changes) {
     return Response.json({ error: changes.error }, { status: 400, headers: noStore });
   }
+  let saved;
   try {
-    await transaction(async (query) => {
-      if (changes.length > 0) {
-        await saveLineBatches(query, { stage, orderId: order.id, by: viewer.email, changes });
-      }
-      if (!(await saveShipment(stage, order.id, shipment, query))) {
-        throw new BatchProblem(409, "This order changed. Reload the page and try again.");
-      }
+    saved = await changeShipment(stage, order, shipment, body.notifyCustomer === false, async (query) => {
+      if (changes.length > 0) await saveLineBatches(query, { stage, orderId: order.id, by: viewer.email, changes });
     });
   } catch (error) {
+    if (error instanceof OrderGone) {
+      return Response.json({ error: "This order changed. Reload the page and try again." }, { status: 409, headers: noStore });
+    }
     if (!(error instanceof BatchProblem)) throw error;
     return Response.json({ error: error.message }, { status: error.status, headers: noStore });
   }
+  const email = saved.email;
+  if (email) after(() => deliverStatusEmail(email));
   return Response.json({ ok: true }, { headers: noStore });
 }
 

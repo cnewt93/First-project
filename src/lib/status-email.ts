@@ -16,6 +16,17 @@ export const EVENT_LABELS: Record<StatusEvent, string> = {
   restored: "Restored",
 };
 
+// One row of an order's email history, as the admin desk shows it.
+export type OrderEmail = {
+  id: number;
+  order_id: number;
+  event: StatusEvent;
+  status: EmailStatus;
+  reason: SkipReason | null;
+  recipient: string | null;
+  created_at: string;
+};
+
 // One earlier email for the same order, oldest first.
 export type EmailRecord = {
   event: StatusEvent;
