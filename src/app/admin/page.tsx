@@ -5,6 +5,8 @@ import { listAccessAccounts } from "@/lib/access";
 import { listAliases, listInbox } from "@/lib/coa-inbox";
 import { listCoasForAdmin } from "@/lib/coas";
 import { listCustomers } from "@/lib/customers";
+import { listStock } from "@/lib/inventory";
+import { shipStationSource } from "@/lib/shipstation-source";
 import { listOrderEmails } from "@/lib/order-emails";
 import { listOrders } from "@/lib/orders";
 import { getPaymentSettings } from "@/lib/payment";
@@ -28,7 +30,8 @@ export default async function AdminPage() {
     );
   }
 
-  const [products, orders, customers, payment, accounts, customPrices, coas, batches, inbox, aliases, orderEmails] = await Promise.all([
+  const shipStation = shipStationSource();
+  const [products, orders, customers, payment, accounts, customPrices, coas, batches, inbox, aliases, orderEmails, stock] = await Promise.all([
     listProducts(admin.stage),
     listOrders(admin.stage),
     listCustomers(admin.stage),
@@ -40,6 +43,7 @@ export default async function AdminPage() {
     listInbox(admin.stage),
     listAliases(admin.stage),
     listOrderEmails(admin.stage),
+    listStock(admin.stage),
   ]);
   return (
     <>
@@ -56,6 +60,8 @@ export default async function AdminPage() {
         inbox={inbox}
         aliases={aliases}
         payment={payment}
+        stock={stock}
+        shipStation={{ connected: shipStation !== null, mock: shipStation?.mock ?? false }}
         viewerName={admin.name}
         simulated={admin.simulated}
       />

@@ -246,8 +246,9 @@ export async function clearOrderRecord(
   stage: string,
   id: number,
   table: "order_payments" | "order_shipments",
+  query: Query = sql,
 ): Promise<void> {
-  await sql(
+  await query(
     `delete from ${table} r
      using orders o
      where o.id = r.order_id and o.app_stage = $1 and o.id = $2 and o.status <> 'cancelled'`,

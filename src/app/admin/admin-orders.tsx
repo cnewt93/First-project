@@ -43,16 +43,20 @@ export function AdminOrders({
   orders,
   emails,
   batches,
+  initialFilter = "outstanding",
+  initialQuery = "",
 }: {
   orders: Order[];
   emails: Record<number, OrderEmail[]>;
   batches: Batch[];
+  initialFilter?: OrderFilter;
+  initialQuery?: string;
 }) {
   const router = useRouter();
   const [view, setView] = useState<"orders" | "batches">("orders");
   const [batchQuery, setBatchQuery] = useState("");
-  const [filter, setFilter] = useState<OrderFilter>("outstanding");
-  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<OrderFilter>(initialFilter);
+  const [query, setQuery] = useState(initialQuery);
   const [open, setOpen] = useState<number[]>([]);
   const [notice, setNotice] = useState<{ text: string; orderId: number | null } | null>(null);
   const [refreshing, startRefresh] = useTransition();

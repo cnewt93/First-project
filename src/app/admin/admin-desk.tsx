@@ -10,12 +10,15 @@ import type { AliasLists, InboxItem } from "@/lib/coa-inbox";
 import type { PaymentSettings } from "@/lib/payment-methods";
 import { AdminAccess } from "./admin-access";
 import type { OrderEmail } from "@/lib/status-email";
+import type { StockItem } from "@/lib/inventory-rules";
+import type { OrderFilter } from "@/lib/order-status";
+import { AdminInventory } from "./admin-inventory";
 import { AdminOrders } from "./admin-orders";
 import { AdminCoas } from "./admin-coas";
 import { AdminPrices } from "./admin-prices";
 import { PaymentSettingsForm, WireDetailsReminder } from "./payment-settings";
 
-type AdminTab = "products" | "coas" | "prices" | "orders" | "customers" | "access" | "payment";
+type AdminTab = "products" | "coas" | "prices" | "orders" | "inventory" | "customers" | "access" | "payment";
 
 type CustomPrice = {
   viewer_sub: string;
@@ -74,6 +77,8 @@ export function AdminDesk({
   inbox,
   aliases,
   payment,
+  stock,
+  shipStation,
   viewerName,
   simulated,
 }: {
@@ -88,6 +93,8 @@ export function AdminDesk({
   inbox: InboxItem[];
   aliases: AliasLists;
   payment: PaymentSettings;
+  stock: StockItem[];
+  shipStation: { connected: boolean; mock: boolean };
   viewerName: string;
   simulated: boolean;
 }) {
@@ -101,7 +108,7 @@ export function AdminDesk({
   useEffect(() => {
     function syncTab() {
       const hash = window.location.hash.replace("#", "");
-      if (hash === "products" || hash === "coas" || hash === "prices" || hash === "orders" || hash === "customers" || hash === "access" || hash === "payment") {
+      if (hash === "products" || hash === "coas" || hash === "prices" || hash === "orders" || hash === "inventory" || hash === "customers" || hash === "access" || hash === "payment") {
         setTab(hash);
       } else if (hash === "") {
         setTab("products");
@@ -113,8 +120,12 @@ export function AdminDesk({
     return () => window.removeEventListener("popstate", syncTab);
   }, []);
 
+  // Where the Orders tab opens. The Inventory tab links into it with a filter or an order.
+  const [ordersView, setOrdersView] = useState<{ filter: OrderFilter; query: string }>({ filter: "outstanding", query: "" });
+
   function openTab(next: AdminTab) {
     if (next === tab || !leavePrices.current()) return;
+    if (next !== "orders") setOrdersView({ filter: "outstanding", query: "" });
     setTab(next);
     setMessage("");
     setError("");
@@ -193,6 +204,7 @@ export function AdminDesk({
               ["coas", "COAs"],
               ["prices", "Prices"],
               ["orders", "Orders"],
+              ["inventory", "Inventory"],
               ["customers", "Registered customers"],
               ["access", "Access"],
               ["payment", "Payment details"],
@@ -383,7 +395,27 @@ export function AdminDesk({
       </section>
       ) : null}
 
-      {tab === "orders" ? <AdminOrders orders={orders} emails={orderEmails} batches={batches} /> : null}
+      {tab === "orders" ? (
+        <AdminOrders
+          orders={orders}
+          emails={orderEmails}
+          batches={batches}
+          initialFilter={ordersView.filter}
+          initialQuery={ordersView.query}
+        />
+      ) : null}
+
+      {tab === "inventory" ? (
+        <AdminInventory
+          stock={stock}
+          orders={orders}
+          shipStation={shipStation}
+          onOpenOrders={(filter, query = "") => {
+            setOrdersView({ filter, query });
+            openTab("orders");
+          }}
+        />
+      ) : null}
 
       {tab === "access" ? (
         <AdminAccess accounts={accounts} send={send} setMessage={setMessage} onSetPrices={openPrices} />
