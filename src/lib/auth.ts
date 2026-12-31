@@ -4,6 +4,7 @@ export type VerifiedViewer = {
   verified: true;
   sub: string;
   kind: "person" | "key";
+  userId: number;
   name: string;
   email: string;
   simulated: boolean;
@@ -12,6 +13,10 @@ export type VerifiedViewer = {
   teamId?: number;
   teamRole?: "admin" | "member" | "service";
 };
+
+// The private app owner is the wholesale operator. Other signed-in viewers can
+// use the catalog and order form, and cannot open admin.
+const OPERATOR_USER_ID = 641343162;
 
 export const noStore = { "cache-control": "private, no-store" };
 
@@ -22,7 +27,8 @@ export function dataStage(viewer: { stage?: string }): "production" | "preview" 
 export function isAdmin(viewer: VerifiedViewer): boolean {
   if (viewer.kind !== "person") return false;
   if (viewer.appVisibility === "team") return viewer.teamRole === "admin";
-  return viewer.appVisibility === "private";
+  if (viewer.appVisibility === "private") return viewer.userId === OPERATOR_USER_ID;
+  return false;
 }
 
 export async function viewerFromHeaders(headerList: Headers): Promise<VerifiedViewer | null> {
