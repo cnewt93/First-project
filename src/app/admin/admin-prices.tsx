@@ -434,6 +434,9 @@ function PriceTable({
             const noteId = `price-note-${product.id}`;
             const custom = account !== null && row.price !== null && row.price !== "invalid";
             const sees = row.price === "invalid" ? null : (row.price ?? product.price_cents);
+            // Both buttons stay out of the tab order so Tab goes down the prices. Typing does the same work.
+            const canReset = account !== null && row.saved !== null && row.text.trim() !== "";
+            const canUndo = row.dirty && !row.conflict;
             const tint = row.dirty ? "bg-amber-50" : "";
             const divider = note ? "" : "border-b border-line/70";
             return (
@@ -473,7 +476,7 @@ function PriceTable({
                       <span className="text-muted">$</span>
                       <input
                         id={`price-${product.id}`}
-                        className={`w-24 rounded-lg border bg-paper px-2 py-1 text-right tabular-nums ${note?.tone === "error" ? "border-red-800" : "border-line"}`}
+                        className={`w-24 scroll-mb-32 rounded-lg border bg-paper px-2 py-1 text-right tabular-nums ${note?.tone === "error" ? "border-red-800" : "border-line"}`}
                         inputMode="decimal"
                         autoComplete="off"
                         enterKeyHint="next"
@@ -502,15 +505,14 @@ function PriceTable({
                       </td>
                     </>
                   ) : null}
-                  <td className={`self-end sm:py-1.5 sm:pr-2 sm:text-right ${account ? "col-span-2" : ""}`}>
+                  <td className={`self-end sm:table-cell sm:py-1.5 sm:pr-2 sm:text-right ${account ? "col-span-2" : ""} ${canReset || canUndo ? "" : "hidden"}`}>
                     <span className="inline-flex gap-1">
-                      {/* Out of the tab order so Tab goes down the prices. Clearing the field does the same as "Use catalog". */}
-                      {account && row.saved !== null && row.text.trim() !== "" ? (
+                      {canReset ? (
                         <button className={rowButton} type="button" tabIndex={-1} disabled={saving} aria-label={`Use catalog price for ${name}`} onClick={() => edit(row, "")}>
                           Use catalog
                         </button>
                       ) : null}
-                      {row.dirty && !row.conflict ? (
+                      {canUndo ? (
                         <button className={rowButton} type="button" tabIndex={-1} disabled={saving} aria-label={`Undo change to ${name}`} onClick={() => undo(row)}>
                           Undo
                         </button>
