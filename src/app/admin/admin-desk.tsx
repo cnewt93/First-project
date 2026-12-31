@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AccessAccount } from "@/lib/access";
@@ -8,6 +7,7 @@ import type { Customer, Order, Product, ProductTest } from "@/lib/types";
 import { formatMoney } from "@/lib/validate";
 import type { PaymentSettings } from "@/lib/payment-methods";
 import { AdminAccess } from "./admin-access";
+import { AdminOrders } from "./admin-orders";
 import { AdminPrices } from "./admin-prices";
 import { PaymentSettingsForm, WireDetailsReminder } from "./payment-settings";
 
@@ -368,47 +368,7 @@ export function AdminDesk({
       </section>
       ) : null}
 
-      {tab === "orders" ? (
-      <section className="desk-panel">
-        <h2 className="card-title">Orders</h2>
-        {orders.length === 0 ? (
-          <div className="empty-panel text-muted">
-            <p>No orders yet.</p>
-            <p>Invoice generation and PDF fulfillment export appear on each order after one is submitted.</p>
-          </div>
-        ) : (
-          <ul className="desk-list">
-            {orders.map((order) => (
-              <li key={order.id} className="desk-item">
-                <p className="font-semibold text-heading">
-                  Order {order.id} · {order.company}
-                </p>
-                <p className="text-sm text-muted">
-                  {order.contact_name}
-                  {order.contact_email ? ` · ${order.contact_email}` : ""}
-                  {order.contact_phone ? ` · ${order.contact_phone}` : ""}
-                </p>
-                <ul className="mt-3 border-y border-line py-3">
-                  {order.lines.map((line) => (
-                    <li key={line.id}>
-                      {line.quantity} × {line.product_name || "Untitled product"}
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-3 flex flex-wrap gap-3 text-sm">
-                  <Link className="btn btn-sm" href={`/admin/orders/${order.id}/invoice`}>
-                    Generate invoice
-                  </Link>
-                  <a className="btn btn-quiet btn-sm" href={`/api/admin/orders/${order.id}/fulfillment`}>
-                    Export PDF fulfillment form
-                  </a>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      ) : null}
+      {tab === "orders" ? <AdminOrders orders={orders} /> : null}
 
       {tab === "access" ? (
         <AdminAccess accounts={accounts} send={send} setMessage={setMessage} onSetPrices={openPrices} />

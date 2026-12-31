@@ -1,7 +1,8 @@
 import { sql } from "./db";
-import type { Order, OrderLine } from "./types";
+import type { CarrierId, Order, OrderLine, OrderPayment, OrderShipment, PaymentMethodId } from "./types";
 
 export type { Order, OrderLine };
+export { orderTotalCents } from "./order-status";
 
 type OrderRow = {
   id: string | number;
@@ -12,7 +13,24 @@ type OrderRow = {
   notes: string | null;
   status: string;
   created_at: string | Date;
+  payment_method: PaymentMethodId | null;
+  paid_on: string;
+  amount_cents: string | number;
+  due_cents: string | number | null;
+  reference: string | null;
+  carrier: CarrierId | null;
+  shipped_on: string;
+  tracking_numbers: string[];
 };
+
+// Dates are read as text: as Date objects they would shift with the server's time zone.
+const ORDER_SELECT = `
+  select o.id, o.company, o.contact_name, o.contact_email, o.contact_phone, o.notes, o.status, o.created_at,
+    p.method as payment_method, to_char(p.paid_on, 'YYYY-MM-DD') as paid_on, p.amount_cents, p.due_cents, p.reference,
+    s.carrier, to_char(s.shipped_on, 'YYYY-MM-DD') as shipped_on, s.tracking_numbers
+  from orders o
+  left join order_payments p on p.order_id = o.id
+  left join order_shipments s on s.order_id = o.id`;
 
 type LineRow = {
   id: string | number;
@@ -39,13 +57,51 @@ function asCents(value: string | number | null): number | null {
   return Number(value);
 }
 
+function mapLine(line: LineRow): OrderLine {
+  return {
+    id: Number(line.id),
+    product_id: asId(line.product_id),
+    product_name: line.product_name,
+    sku: line.sku,
+    unit: line.unit,
+    quantity: Number(line.quantity),
+    unit_price_cents: asCents(line.unit_price_cents),
+  };
+}
+
+function mapOrder(order: OrderRow, lines: OrderLine[]): Order {
+  return {
+    id: Number(order.id),
+    company: order.company,
+    contact_name: order.contact_name,
+    contact_email: order.contact_email,
+    contact_phone: order.contact_phone,
+    notes: order.notes,
+    status: order.status,
+    created_at: asTime(order.created_at),
+    lines,
+    payment: order.payment_method
+      ? {
+          method: order.payment_method,
+          paid_on: order.paid_on,
+          amount_cents: Number(order.amount_cents),
+          due_cents: asCents(order.due_cents),
+          reference: order.reference,
+        }
+      : null,
+    shipment: order.carrier
+      ? { carrier: order.carrier, shipped_on: order.shipped_on, tracking_numbers: order.tracking_numbers }
+      : null,
+  };
+}
+
+// Every order, not a recent page: the desk's counts and dollars owed must include old
+// orders that are still outstanding.
 export async function listOrders(stage: string): Promise<Order[]> {
   const orders = await sql<OrderRow>(
-    `select id, company, contact_name, contact_email, contact_phone, notes, status, created_at
-     from orders
-     where app_stage = $1
-     order by created_at desc, id desc
-     limit 200`,
+    `${ORDER_SELECT}
+     where o.app_stage = $1
+     order by o.created_at desc, o.id desc`,
     [stage],
   );
   if (orders.length === 0) return [];
@@ -61,37 +117,14 @@ export async function listOrders(stage: string): Promise<Order[]> {
   for (const line of lines) {
     const orderId = Number(line.order_id);
     const list = linesByOrder.get(orderId) ?? [];
-    list.push({
-      id: Number(line.id),
-      product_id: asId(line.product_id),
-      product_name: line.product_name,
-      sku: line.sku,
-      unit: line.unit,
-      quantity: Number(line.quantity),
-      unit_price_cents: asCents(line.unit_price_cents),
-    });
+    list.push(mapLine(line));
     linesByOrder.set(orderId, list);
   }
-  return orders.map((order) => ({
-    id: Number(order.id),
-    company: order.company,
-    contact_name: order.contact_name,
-    contact_email: order.contact_email,
-    contact_phone: order.contact_phone,
-    notes: order.notes,
-    status: order.status,
-    created_at: asTime(order.created_at),
-    lines: linesByOrder.get(Number(order.id)) ?? [],
-  }));
+  return orders.map((order) => mapOrder(order, linesByOrder.get(Number(order.id)) ?? []));
 }
 
 export async function getOrder(stage: string, id: number): Promise<Order | null> {
-  const orders = await sql<OrderRow>(
-    `select id, company, contact_name, contact_email, contact_phone, notes, status, created_at
-     from orders
-     where app_stage = $1 and id = $2`,
-    [stage, id],
-  );
+  const orders = await sql<OrderRow>(`${ORDER_SELECT} where o.app_stage = $1 and o.id = $2`, [stage, id]);
   const order = orders[0];
   if (!order) return null;
   const lines = await sql<LineRow>(
@@ -101,29 +134,69 @@ export async function getOrder(stage: string, id: number): Promise<Order | null>
      order by id asc`,
     [id],
   );
-  return {
-    id: Number(order.id),
-    company: order.company,
-    contact_name: order.contact_name,
-    contact_email: order.contact_email,
-    contact_phone: order.contact_phone,
-    notes: order.notes,
-    status: order.status,
-    created_at: asTime(order.created_at),
-    lines: lines.map((line) => ({
-      id: Number(line.id),
-      product_id: asId(line.product_id),
-      product_name: line.product_name,
-      sku: line.sku,
-      unit: line.unit,
-      quantity: Number(line.quantity),
-      unit_price_cents: asCents(line.unit_price_cents),
-    })),
-  };
+  return mapOrder(order, lines.map(mapLine));
 }
 
-export function orderTotalCents(order: Order): number | null {
-  if (order.lines.length === 0) return null;
-  if (order.lines.some((line) => line.unit_price_cents === null)) return null;
-  return order.lines.reduce((sum, line) => sum + (line.unit_price_cents ?? 0) * line.quantity, 0);
+// Each write below is one statement that checks the stage itself, and returns false when
+// the order is missing or was cancelled in the meantime.
+export async function savePayment(stage: string, id: number, payment: OrderPayment): Promise<boolean> {
+  const rows = await sql(
+    `insert into order_payments (order_id, method, paid_on, amount_cents, due_cents, reference)
+     select o.id, $3::text, $4::date, $5::bigint, $6::bigint, $7::text
+     from orders o
+     where o.app_stage = $1 and o.id = $2 and o.status <> 'cancelled'
+     on conflict (order_id) do update set
+       method = excluded.method,
+       paid_on = excluded.paid_on,
+       amount_cents = excluded.amount_cents,
+       due_cents = excluded.due_cents,
+       reference = excluded.reference,
+       updated_at = now()
+     returning order_id`,
+    [stage, id, payment.method, payment.paid_on, payment.amount_cents, payment.due_cents, payment.reference],
+  );
+  return rows.length > 0;
+}
+
+export async function saveShipment(stage: string, id: number, shipment: OrderShipment): Promise<boolean> {
+  const rows = await sql(
+    `insert into order_shipments (order_id, carrier, shipped_on, tracking_numbers)
+     select o.id, $3::text, $4::date, $5::text[]
+     from orders o
+     where o.app_stage = $1 and o.id = $2 and o.status <> 'cancelled'
+     on conflict (order_id) do update set
+       carrier = excluded.carrier,
+       shipped_on = excluded.shipped_on,
+       tracking_numbers = excluded.tracking_numbers,
+       updated_at = now()
+     returning order_id`,
+    [stage, id, shipment.carrier, shipment.shipped_on, shipment.tracking_numbers],
+  );
+  return rows.length > 0;
+}
+
+export async function clearOrderRecord(
+  stage: string,
+  id: number,
+  table: "order_payments" | "order_shipments",
+): Promise<void> {
+  await sql(
+    `delete from ${table} r
+     using orders o
+     where o.id = r.order_id and o.app_stage = $1 and o.id = $2 and o.status <> 'cancelled'`,
+    [stage, id],
+  );
+}
+
+export async function setOrderStatus(
+  stage: string,
+  id: number,
+  status: "submitted" | "cancelled",
+): Promise<boolean> {
+  const rows = await sql(`update orders set status = $3 where app_stage = $1 and id = $2 returning id`, [
+    stage,
+    id,
+    status,
+  ]);
+  return rows.length > 0;
 }
