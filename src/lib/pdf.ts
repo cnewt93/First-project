@@ -1,0 +1,327 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb } from "pdf-lib";
+import { orderTotalCents } from "./orders";
+import type { Order, OrderLine } from "./types";
+import { formatInvoiceDate, formatMoney } from "./validate";
+
+const INK = rgb(0.11, 0.14, 0.13);
+const MUTED = rgb(0.36, 0.4, 0.37);
+const LINE = rgb(0.84, 0.82, 0.76);
+const BAND = rgb(0.96, 0.94, 0.9);
+const ACCENT = rgb(0.12, 0.3, 0.23);
+
+const PAGE_WIDTH = 612;
+const PAGE_HEIGHT = 792;
+const MARGIN = 48;
+const CONTENT_RIGHT = PAGE_WIDTH - MARGIN;
+
+function money(cents: number | null): string {
+  return cents === null ? "-" : `$${formatMoney(cents)}`;
+}
+
+function lineName(line: OrderLine): string {
+  return line.product_name?.trim() || "Untitled product";
+}
+
+function quantityLabel(line: OrderLine): string {
+  const unit = line.unit?.trim();
+  return unit ? `${line.quantity} ${unit}` : String(line.quantity);
+}
+
+function wrapText(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [""];
+  const lines: string[] = [];
+  let current = "";
+
+  const pushChunked = (word: string) => {
+    let chunk = "";
+    for (const character of word) {
+      const trial = chunk + character;
+      if (font.widthOfTextAtSize(trial, size) <= maxWidth) {
+        chunk = trial;
+      } else {
+        if (chunk) lines.push(chunk);
+        chunk = character;
+      }
+    }
+    current = chunk;
+  };
+
+  for (const word of words) {
+    const next = current ? `${current} ${word}` : word;
+    if (font.widthOfTextAtSize(next, size) <= maxWidth) {
+      current = next;
+      continue;
+    }
+    if (current) lines.push(current);
+    if (font.widthOfTextAtSize(word, size) <= maxWidth) {
+      current = word;
+    } else {
+      pushChunked(word);
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
+}
+
+function drawRight(
+  page: PDFPage,
+  text: string,
+  right: number,
+  y: number,
+  size: number,
+  font: PDFFont,
+  color = INK,
+) {
+  page.drawText(text, {
+    x: right - font.widthOfTextAtSize(text, size),
+    y,
+    size,
+    font,
+    color,
+  });
+}
+
+async function writeLines(order: Order, title: string, extra: string[]): Promise<Uint8Array> {
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  let page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+  let y = 740;
+
+  const draw = (text: string, size: number, useBold = false) => {
+    if (y < 56) {
+      page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+      y = 740;
+    }
+    page.drawText(text.slice(0, 110), {
+      x: MARGIN,
+      y,
+      size,
+      font: useBold ? bold : font,
+      color: INK,
+    });
+    y -= size + 8;
+  };
+
+  draw(title, 18, true);
+  draw(`Order ${order.id}`, 12, true);
+  draw(`Company: ${order.company}`, 11);
+  draw(`Contact: ${order.contact_name}`, 11);
+  if (order.contact_email) draw(`Email: ${order.contact_email}`, 11);
+  if (order.contact_phone) draw(`Phone: ${order.contact_phone}`, 11);
+  draw(`Submitted: ${order.created_at}`, 11);
+  if (order.notes) draw(`Notes: ${order.notes}`, 11);
+  y -= 8;
+  for (const line of extra) draw(line, 11);
+  y -= 6;
+  draw("Items", 13, true);
+  if (order.lines.length === 0) {
+    draw("No line items.", 11);
+  }
+  for (const line of order.lines) {
+    const price = formatMoney(line.unit_price_cents);
+    const unit = line.unit?.trim() ? ` ${line.unit.trim()}` : "";
+    const priceText = price === "" ? "price blank" : `$${price}`;
+    const sku = line.sku?.trim() ? `SKU ${line.sku.trim()}` : "";
+    const label = [lineName(line), sku].filter(Boolean).join(" · ");
+    draw(`${line.quantity}${unit}  ${label}  ${priceText}`, 11);
+  }
+  const total = orderTotalCents(order);
+  y -= 6;
+  draw(total === null ? "Total: prices not set" : `Total: $${formatMoney(total)}`, 12, true);
+  return pdf.save();
+}
+
+export async function invoicePdf(order: Order, paymentDetails = ""): Promise<Uint8Array> {
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const logoBytes = await readFile(path.join(process.cwd(), "public", "orbitrex-peptides.png"));
+  const logo = await pdf.embedPng(logoBytes);
+  const logoWidth = 168;
+  const logoHeight = (logo.height / logo.width) * logoWidth;
+
+  const columns = {
+    item: MARGIN,
+    itemWidth: 214,
+    sku: 274,
+    qtyRight: 392,
+    priceRight: 478,
+    amountRight: CONTENT_RIGHT,
+  };
+
+  let page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+  let y = PAGE_HEIGHT - 42;
+
+  const newPage = () => {
+    page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+    y = PAGE_HEIGHT - 48;
+    page.drawText(`Invoice  ·  Order ${order.id}`, {
+      x: MARGIN,
+      y,
+      size: 10,
+      font: bold,
+      color: MUTED,
+    });
+    y -= 22;
+    drawTableHeader();
+  };
+
+  const ensure = (needed: number) => {
+    if (y - needed < 64) newPage();
+  };
+
+  const drawTableHeader = () => {
+    page.drawRectangle({
+      x: MARGIN,
+      y: y - 8,
+      width: CONTENT_RIGHT - MARGIN,
+      height: 22,
+      color: BAND,
+    });
+    const headerY = y - 2;
+    page.drawText("Item", { x: columns.item + 6, y: headerY, size: 9, font: bold, color: MUTED });
+    page.drawText("SKU", { x: columns.sku, y: headerY, size: 9, font: bold, color: MUTED });
+    drawRight(page, "Qty", columns.qtyRight, headerY, 9, bold, MUTED);
+    drawRight(page, "Unit price", columns.priceRight, headerY, 9, bold, MUTED);
+    drawRight(page, "Amount", columns.amountRight - 6, headerY, 9, bold, MUTED);
+    y -= 28;
+  };
+
+  page.drawImage(logo, {
+    x: MARGIN,
+    y: y - logoHeight,
+    width: logoWidth,
+    height: logoHeight,
+  });
+  drawRight(page, "INVOICE", CONTENT_RIGHT, y - 8, 11, bold, ACCENT);
+  drawRight(page, `Order ${order.id}`, CONTENT_RIGHT, y - 28, 18, bold);
+  drawRight(page, formatInvoiceDate(order.created_at), CONTENT_RIGHT, y - 46, 10, font, MUTED);
+  y -= Math.max(logoHeight, 52) + 18;
+
+  page.drawLine({
+    start: { x: MARGIN, y },
+    end: { x: CONTENT_RIGHT, y },
+    thickness: 1,
+    color: LINE,
+  });
+  y -= 24;
+
+  page.drawText("BILL TO", { x: MARGIN, y, size: 9, font: bold, color: MUTED });
+  page.drawText("ORDER DETAILS", { x: 340, y, size: 9, font: bold, color: MUTED });
+  y -= 16;
+  page.drawText(order.company, { x: MARGIN, y, size: 12, font: bold, color: INK });
+  const itemCount = order.lines.reduce((sum, line) => sum + line.quantity, 0);
+  page.drawText(`Items ordered: ${itemCount}`, { x: 340, y, size: 11, font, color: INK });
+  y -= 15;
+  page.drawText(order.contact_name, { x: MARGIN, y, size: 11, font, color: INK });
+  page.drawText(`Lines: ${order.lines.length}`, { x: 340, y, size: 11, font, color: INK });
+  y -= 15;
+  if (order.contact_email) {
+    page.drawText(order.contact_email, { x: MARGIN, y, size: 11, font, color: INK });
+    y -= 15;
+  }
+  if (order.contact_phone) {
+    page.drawText(order.contact_phone, { x: MARGIN, y, size: 11, font, color: INK });
+    y -= 15;
+  }
+  y -= 12;
+
+  drawTableHeader();
+
+  if (order.lines.length === 0) {
+    page.drawText("No line items.", { x: columns.item + 6, y, size: 11, font, color: MUTED });
+    y -= 22;
+  }
+
+  for (const line of order.lines) {
+    const nameLines = wrapText(lineName(line), font, 10, columns.itemWidth - 12);
+    const rowHeight = Math.max(22, nameLines.length * 13 + 10);
+    ensure(rowHeight + 8);
+    const top = y;
+    nameLines.forEach((text, index) => {
+      page.drawText(text, {
+        x: columns.item + 6,
+        y: top - index * 13,
+        size: 10,
+        font,
+        color: INK,
+      });
+    });
+    const sku = line.sku?.trim() || "-";
+    page.drawText(sku, { x: columns.sku, y: top, size: 10, font, color: MUTED });
+    drawRight(page, quantityLabel(line), columns.qtyRight, top, 10, font);
+    drawRight(page, money(line.unit_price_cents), columns.priceRight, top, 10, font);
+    const lineTotal = line.unit_price_cents === null ? null : line.unit_price_cents * line.quantity;
+    drawRight(page, money(lineTotal), columns.amountRight - 6, top, 10, font);
+    y = top - rowHeight + 8;
+    page.drawLine({
+      start: { x: MARGIN, y },
+      end: { x: CONTENT_RIGHT, y },
+      thickness: 0.6,
+      color: LINE,
+    });
+    y -= 16;
+  }
+
+  const total = orderTotalCents(order);
+  ensure(56);
+  y -= 8;
+  page.drawRectangle({
+    x: 340,
+    y: y - 28,
+    width: CONTENT_RIGHT - 340,
+    height: 40,
+    color: BAND,
+  });
+  page.drawText("Total", { x: 352, y: y - 12, size: 11, font: bold, color: MUTED });
+  drawRight(
+    page,
+    total === null ? "Prices not set" : `$${formatMoney(total)}`,
+    CONTENT_RIGHT - 12,
+    y - 14,
+    14,
+    bold,
+  );
+  y -= 52;
+
+  const drawBlock = (heading: string, body: string) => {
+    const lines = body.split(/\n/).flatMap((part) => wrapText(part, font, 10, CONTENT_RIGHT - MARGIN));
+    ensure(28 + lines.length * 13);
+    page.drawText(heading, { x: MARGIN, y, size: 9, font: bold, color: MUTED });
+    y -= 16;
+    for (const text of lines) {
+      ensure(16);
+      page.drawText(text, { x: MARGIN, y, size: 10, font, color: INK });
+      y -= 13;
+    }
+    y -= 10;
+  };
+
+  if (order.notes?.trim()) drawBlock("NOTES", order.notes.trim());
+  if (paymentDetails.trim()) drawBlock("PAYMENT", paymentDetails.trim());
+
+  const pages = pdf.getPages();
+  pages.forEach((entry, index) => {
+    entry.drawText(`Page ${index + 1} of ${pages.length}`, {
+      x: MARGIN,
+      y: 32,
+      size: 9,
+      font,
+      color: MUTED,
+    });
+  });
+
+  return pdf.save();
+}
+
+export async function fulfillmentPdf(order: Order): Promise<Uint8Array> {
+  return writeLines(order, "Fulfillment form", [
+    "Picker: ____________________    Packer: ____________________",
+    "Ship date: _________________    Tracking: ___________________",
+    "Packed qty and notes can be written beside each item.",
+  ]);
+}
