@@ -4,12 +4,17 @@ import { FormEvent, useMemo, useState } from "react";
 import type { AccessAccount } from "@/lib/access";
 import type { Product } from "@/lib/types";
 import { formatMoney } from "@/lib/validate";
+import { ResetLink } from "./reset-link";
 
 type CustomPrice = {
   viewer_sub: string;
   product_id: number;
   price_cents: number;
 };
+
+function accountEmail(account: AccessAccount) {
+  return (account.contact_email || account.viewer_email || "").toLowerCase();
+}
 
 export function AdminAccess({
   products,
@@ -44,6 +49,15 @@ export function AdminAccess({
     const custom = priceMap.get(key);
     return custom === undefined ? "" : formatMoney(custom);
   }
+
+  const emailCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const account of accounts) {
+      const email = accountEmail(account);
+      if (email) counts.set(email, (counts.get(email) ?? 0) + 1);
+    }
+    return counts;
+  }, [accounts]);
 
   async function setStatus(viewerSub: string, status: "approved" | "denied") {
     const ok = await send("/api/admin/access", "PUT", { viewerSub, status });
@@ -88,6 +102,14 @@ export function AdminAccess({
                     </p>
                     {account.note ? <p className="mt-1 text-sm">{account.note}</p> : null}
                     <p className="mt-1 text-sm text-muted">Status: {account.status}</p>
+                    {account.viewer_sub.startsWith("customer:") ? (
+                      <p className="mt-1 text-sm text-muted">Registered on the site with a password. The email is not verified.</p>
+                    ) : null}
+                    {(emailCounts.get(accountEmail(account)) ?? 0) > 1 ? (
+                      <p className="mt-1 text-sm text-red-800">
+                        Another account lists this email. Confirm with the customer before approving.
+                      </p>
+                    ) : null}
                   </div>
                   <div className="flex flex-wrap gap-2 text-sm">
                     {account.status !== "approved" ? (
@@ -102,6 +124,7 @@ export function AdminAccess({
                     ) : null}
                   </div>
                 </div>
+                {account.viewer_sub.startsWith("customer:") ? <ResetLink viewerSub={account.viewer_sub} /> : null}
               </li>
             ))}
           </ul>

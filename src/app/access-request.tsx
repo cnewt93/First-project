@@ -9,11 +9,13 @@ export function AccessRequest({
   viewerName,
   viewerEmail,
   simulated,
+  emailLocked,
 }: {
   account: AccessAccount | null;
   viewerName: string;
   viewerEmail: string;
   simulated: boolean;
+  emailLocked: boolean;
 }) {
   const router = useRouter();
   const [company, setCompany] = useState(account?.company ?? "");
@@ -50,9 +52,9 @@ export function AccessRequest({
   return (
     <section className="rounded-2xl border border-line bg-card p-6">
       <p className="text-sm text-muted">Registration</p>
-      <h2 className="mt-1 text-2xl font-semibold tracking-tight">Register for wholesale access</h2>
+      <h2 className="mt-1 text-2xl font-semibold tracking-tight">{status ? "Your wholesale registration" : "Register for wholesale access"}</h2>
       <p className="mt-2 max-w-2xl text-muted">
-        Create the account by registering the company and contact. The catalog stays closed until the wholesale operator approves it.
+        {status ? "" : "Create the account by registering the company and contact. "}The catalog stays closed until the wholesale operator approves it.
       </p>
       {viewerName ? (
         <p className="mt-3 text-sm text-muted">
@@ -98,6 +100,7 @@ export function AccessRequest({
             type="email"
             value={contactEmail}
             onChange={(event) => setContactEmail(event.target.value)}
+            readOnly={emailLocked}
             maxLength={200}
           />
         </label>

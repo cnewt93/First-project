@@ -34,7 +34,7 @@ export function AdminLogin() {
       <p className="text-sm text-muted">Operator access</p>
       <h1 className="mt-1 text-2xl font-semibold">Admin login</h1>
       <p className="mt-3 text-muted">Sign in with the wholesale operator email and password.</p>
-      <form className="mt-5 grid gap-3" onSubmit={submit}>
+      <form className="mt-5 grid gap-3" method="post" onSubmit={submit}>
         <label className="grid gap-1 text-sm">
           Email
           <input
