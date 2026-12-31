@@ -19,7 +19,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   }
   const stage = dataStage(viewer);
   const order = id ? await getOrder(stage, id) : null;
-  const saved = order ? await changeStatus(stage, order, status, body?.notifyCustomer === false) : null;
+  const saved = order ? await changeStatus(stage, order, status, body?.notifyCustomer === false, viewer.email) : null;
   if (!saved) {
     return Response.json({ error: "Unknown order." }, { status: 404, headers: noStore });
   }

@@ -3,9 +3,8 @@ import { dataStage, noStore, requireAdmin } from "@/lib/auth";
 import { parseLineBatches } from "@/lib/batch-rules";
 import { BatchProblem, saveLineBatches } from "@/lib/batches";
 import { chicagoDate, parseShipment } from "@/lib/order-status";
-import { changeShipment, OrderGone } from "@/lib/order-changes";
+import { changeShipment, clearShipment, OrderGone } from "@/lib/order-changes";
 import { deliverStatusEmail } from "@/lib/order-emails";
-import { clearOrderRecord } from "@/lib/orders";
 import { openOrder } from "../open-order";
 
 export const dynamic = "force-dynamic";
@@ -33,9 +32,16 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   }
   let saved;
   try {
-    saved = await changeShipment(stage, order, shipment, body.notifyCustomer === false, async (query) => {
-      if (changes.length > 0) await saveLineBatches(query, { stage, orderId: order.id, by: viewer.email, changes });
-    });
+    saved = await changeShipment(
+      stage,
+      order,
+      shipment,
+      body.notifyCustomer === false,
+      async (query) => {
+        if (changes.length > 0) await saveLineBatches(query, { stage, orderId: order.id, by: viewer.email, changes });
+      },
+      viewer.email,
+    );
   } catch (error) {
     if (error instanceof OrderGone) {
       return Response.json({ error: "This order changed. Reload the page and try again." }, { status: 409, headers: noStore });
@@ -56,6 +62,6 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
   const order = await openOrder(stage, (await context.params).id);
   if (order instanceof Response) return order;
 
-  await clearOrderRecord(stage, order.id, "order_shipments");
+  await clearShipment(stage, order.id, viewer.email);
   return Response.json({ ok: true }, { headers: noStore });
 }

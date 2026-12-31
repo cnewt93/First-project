@@ -2,6 +2,7 @@ import { dataStage, noStore, requireAdmin } from "@/lib/auth";
 import { parseLineBatches } from "@/lib/batch-rules";
 import { BatchProblem, batchHistory, saveLineBatches } from "@/lib/batches";
 import { transaction } from "@/lib/db";
+import { syncShippedMovements } from "@/lib/inventory";
 import { getOrder } from "@/lib/orders";
 import { parseId } from "@/lib/validate";
 import { openOrder } from "../open-order";
@@ -35,7 +36,10 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
     return Response.json({ error: changes.error }, { status: 400, headers: noStore });
   }
   try {
-    await transaction((query) => saveLineBatches(query, { stage, orderId: order.id, by: viewer.email, changes }));
+    await transaction(async (query) => {
+      await saveLineBatches(query, { stage, orderId: order.id, by: viewer.email, changes });
+      await syncShippedMovements(query, stage, order.id, viewer.email);
+    });
   } catch (error) {
     if (!(error instanceof BatchProblem)) throw error;
     return Response.json({ error: error.message }, { status: error.status, headers: noStore });
