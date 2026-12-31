@@ -45,3 +45,4 @@ env -u DATABASE_URL npm run dev
 Run the tests with `npm test` (Node 22.15 or newer).
 
 The local server stores data in `.pglite/`. The published app uses its own Postgres database.
+- Dropbox pull (COAs tab): "Pull new COAs from Dropbox" reads new PDFs from the vendor folders /Synthesis Peptide COAs, /Cellora Labs COAs, /Aurakems and /G3 COAs (set in `src/lib/dropbox.ts`). Each folder is that vendor's, files that are not certificates are skipped, and each file revision is read once. It needs `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET` and `DROPBOX_REFRESH_TOKEN` with the `files.metadata.read` and `files.content.read` scopes.
