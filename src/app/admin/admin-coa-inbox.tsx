@@ -5,11 +5,29 @@ import { useRouter } from "next/navigation";
 import type { AccessAccount } from "@/lib/access";
 import { COA_MAX_BYTES, formatBytes } from "@/lib/coa-format";
 import type { AliasLists, InboxItem } from "@/lib/coa-inbox";
+import type { EmailFileResult } from "@/lib/coa-email";
 import type { Product } from "@/lib/types";
 import { listCustomers } from "./admin-prices";
 
 type Dropped = { file: File; path: string | null };
 type Outcome = { name: string; tone: "ok" | "held" | "skip" | "error"; text: string };
+type EmailSetup = {
+  configured: boolean;
+  account: string | null;
+  label: string;
+  filedLabel: string;
+  perRun: number;
+  perCheck: number;
+  status: { counts: Record<string, number>; lastChecked: string | null };
+};
+
+const emailTone: Record<EmailFileResult["outcome"], Outcome["tone"]> = {
+  filed: "ok",
+  held: "held",
+  duplicate: "skip",
+  skipped: "skip",
+  failed: "error",
+};
 
 const smallButton = "btn btn-quiet btn-sm";
 const input = "input input-sm";
@@ -81,6 +99,8 @@ export function AdminCoaInbox({
   const [notice, setNotice] = useState("");
   const [dropbox, setDropbox] = useState<{ configured: boolean; folders: { folder: string; vendor: string }[] } | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [email, setEmail] = useState<EmailSetup | null>(null);
+  const [checking, setChecking] = useState(false);
 
   useEffect(() => setItems(initialItems), [initialItems]);
   useEffect(() => {
@@ -88,7 +108,58 @@ export function AdminCoaInbox({
       .then((response) => (response.ok ? response.json() : null))
       .then((payload) => payload && setDropbox(payload))
       .catch(() => undefined);
+    loadEmailSetup();
   }, []);
+
+  function loadEmailSetup() {
+    fetch("/api/admin/coas/email")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((payload) => payload && setEmail(payload))
+      .catch(() => undefined);
+  }
+
+  // Each call reads a few unprocessed emails; keep calling until none are left or this check's cap is reached.
+  async function checkEmail() {
+    if (!email) return;
+    setChecking(true);
+    setNotice("");
+    setOutcomes([]);
+    const total = { filed: 0, held: 0, duplicate: 0, skipped: 0, failed: 0, ignored: 0, messages: 0 };
+    const results: Outcome[] = [];
+    const notes: string[] = [];
+    let remaining = 0;
+    try {
+      for (let round = 0; round * email.perRun < email.perCheck; round += 1) {
+        const response = await fetch("/api/admin/coas/email", { method: "POST" }).catch(() => null);
+        const payload = (await response?.json().catch(() => null)) as
+          | ({ error?: string; remaining: number; notes: string[]; files: EmailFileResult[]; items: InboxItem[] } & typeof total)
+          | null;
+        if (!response?.ok || !payload) {
+          setNotice(payload?.error || "Email could not be checked. Try again.");
+          return;
+        }
+        for (const key of Object.keys(total) as (keyof typeof total)[]) total[key] += payload[key];
+        results.push(
+          ...payload.files.map((file) => ({ name: `${file.message} · ${file.file}`, tone: emailTone[file.outcome], text: file.detail })),
+        );
+        notes.push(...payload.notes);
+        remaining = payload.remaining;
+        setItems(payload.items);
+        setOutcomes([...results]);
+        setNotice(`Checking email: ${total.messages} read, ${remaining} left.`);
+        if (remaining === 0 || payload.messages === 0) break;
+      }
+      setNotice(
+        total.messages === 0
+          ? `No new emails under "${email.label}".`
+          : `Email check finished: ${total.messages} ${total.messages === 1 ? "email" : "emails"} read. ${total.filed} filed, ${total.held} waiting in the inbox, ${total.duplicate} already on file, ${total.skipped} skipped, ${total.failed} failed${total.ignored ? `, ${total.ignored} with no PDF` : ""}.${remaining ? ` ${remaining} more waiting; check again to read them.` : ""}${notes.length ? ` ${notes.slice(0, 5).join(" ")}` : ""}`,
+      );
+    } finally {
+      setChecking(false);
+      loadEmailSetup();
+      router.refresh();
+    }
+  }
 
   // Each call reads a few new files; keep calling until Dropbox has nothing new.
   async function pullFromDropbox() {
@@ -226,6 +297,37 @@ export function AdminCoaInbox({
         </button>
       </div>
       <div
+        className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-line bg-gray-50 px-4 py-3"
+        data-testid="coa-email-import"
+      >
+        <div className="text-sm">
+          <p className="font-semibold text-heading">Vendor COAs in email</p>
+          <p className="text-muted">
+            {email
+              ? email.configured
+                ? `Reads PDFs from emails under the Gmail label "${email.label}" in ${email.account}. Only that label is opened; each email read gets the "${email.filedLabel}" label and is never moved or deleted.`
+                : `Email import is off. It reads the Gmail label "${email.label}" with GMAIL_USER and GMAIL_APP_PASSWORD, and needs both set.`
+              : "Checking the email setup…"}
+          </p>
+          {email?.configured ? (
+            <p className="mt-1 text-muted">
+              {email.status.lastChecked
+                ? `${Object.values(email.status.counts).reduce((a, b) => a + b, 0)} emails read so far, last on ${new Date(email.status.lastChecked).toLocaleString()}.`
+                : "No emails read yet."}{" "}
+              Up to {email.perCheck} emails per check.
+            </p>
+          ) : null}
+        </div>
+        <button
+          type="button"
+          className="btn btn-sm"
+          disabled={!email?.configured || checking || syncing || progress !== null}
+          onClick={checkEmail}
+        >
+          {checking ? "Checking…" : "Check email for COAs"}
+        </button>
+      </div>
+      <div
         className={`rounded-[10px] border-2 border-dashed px-5 py-6 text-center transition-colors ${
           dragging ? "border-green-600 bg-green-50" : "border-line-strong bg-gray-50"
         }`}
@@ -305,7 +407,7 @@ export function AdminCoaInbox({
       ) : null}
 
       {outcomes.length > 0 ? (
-        <ul className="mt-3 space-y-1 text-sm" aria-label="Results of the last drop">
+        <ul className="mt-3 space-y-1 text-sm" aria-label="Results of the last drop or email check">
           {outcomes.map((outcome, index) => (
             <li key={`${outcome.name}-${index}`} className="flex flex-wrap gap-x-2">
               <span
