@@ -34,26 +34,26 @@ export function ResetLink({ viewerSub }: { viewerSub: string }) {
 
   return (
     <div className="mt-3 text-sm">
-      <button className="rounded-lg border border-line px-3 py-2" type="button" onClick={create} disabled={pending}>
+      <button className="btn btn-quiet btn-sm" type="button" onClick={create} disabled={pending}>
         Create password reset link
       </button>
-      {error ? <p className="mt-2 text-red-800">{error}</p> : null}
+      {error ? <p className="notice notice-error mt-3" role="alert">{error}</p> : null}
       {link ? (
-        <div className="mt-3 rounded-xl border border-line bg-paper p-3">
+        <div className="notice mt-3">
           <p>
             Send this link to the customer yourself, after confirming who is asking. It works once, until{" "}
             {new Date(link.expiresAt).toLocaleString()}. A newer link replaces it.
           </p>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap gap-2">
             <input
-              className="min-w-0 flex-1 rounded-lg border border-line bg-card px-3 py-2"
+              className="input input-sm num min-w-48 !w-auto flex-1"
               aria-label="Password reset link"
               value={link.url}
               onFocus={(event) => event.target.select()}
               readOnly
             />
             <button
-              className="rounded-lg border border-line px-3 py-2"
+              className="btn btn-quiet btn-sm"
               type="button"
               onClick={() => navigator.clipboard.writeText(link.url).then(() => setCopied(true), () => setCopied(false))}
             >

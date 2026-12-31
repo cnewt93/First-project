@@ -77,146 +77,199 @@ export function CatalogOrder({
     }
   }
 
+  // Unit and test columns appear once any product has a value to show in them.
+  const showUnits = products.some((product) => product.unit?.trim());
+  const showTests = products.some((product) => product.tests.length > 0);
+
+  function setQuantity(productId: number, value: string) {
+    setQuantities((current) => ({ ...current, [productId]: value }));
+  }
+
+  function step(productId: number, change: number) {
+    const next = Math.max(0, Math.floor(Number(quantities[productId]) || 0) + change);
+    setQuantity(productId, next === 0 ? "" : String(next));
+  }
+
+  const selectedLabel = `${selectedCount} product${selectedCount === 1 ? "" : "s"} selected`;
+
   return (
-    <div className="space-y-8">
-      <section>
-        <p className="text-sm text-muted">Shared catalog</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">Wholesale catalog</h1>
-        <p className="mt-2 max-w-2xl text-muted">
-          Counterparties use this page to review products and send an order. Items are in 10 packs unless otherwise specified. Test fields stay blank until they are added in admin.
+    <div className="container-wide page-section">
+      <header className="max-w-3xl">
+        <h1 className="headline">Wholesale catalog</h1>
+        <p className="lede mt-4">
+          Enter quantities and submit your order. Items are in 10 packs unless otherwise specified.
         </p>
         {viewerName ? (
           <p className="mt-3 text-sm text-muted">
-            Viewing as {viewerName}
+            Signed in as {viewerName}
             {simulated ? " (simulated local viewer)" : ""}.
           </p>
         ) : null}
-      </section>
+      </header>
 
-      <section className="rounded-2xl border border-line bg-card p-5">
-        <h2 className="text-xl font-semibold">Catalog</h2>
-        {products.length === 0 ? (
-          <p className="mt-3 text-muted">The catalog is empty. No products have been added yet.</p>
-        ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[36rem] text-left text-sm">
-              <thead>
-                <tr className="border-b border-line text-muted">
-                  <th className="py-2 pr-3 font-medium">Product</th>
-                  <th className="py-2 pr-3 font-medium">SKU</th>
-                  <th className="py-2 pr-3 font-medium">Unit</th>
-                  <th className="py-2 pr-3 font-medium">Price</th>
-                  <th className="py-2 pr-3 font-medium">Tests</th>
-                  <th className="py-2 font-medium">Quantity</th>
-                </tr>
-              </thead>
-              <tbody>
-                {products.map((product) => (
-                  <tr key={product.id} className="border-b border-line/70 align-top">
-                    <td className="py-3 pr-3">
-                      <div>{product.name || "Untitled product"}</div>
-                      {product.description ? <div className="mt-1 text-muted">{product.description}</div> : null}
-                    </td>
-                    <td className="py-3 pr-3">{product.sku || ""}</td>
-                    <td className="py-3 pr-3">{product.unit || ""}</td>
-                    <td className="py-3 pr-3">{product.price_cents === null ? "" : `$${formatMoney(product.price_cents)}`}</td>
-                    <td className="py-3 pr-3">
-                      {product.tests.length === 0
-                        ? ""
-                        : product.tests.map((test) => test.name || "Untitled test").join(", ")}
-                    </td>
-                    <td className="py-3">
-                      <input
-                        className="w-24 rounded-lg border border-line bg-paper px-2 py-1"
-                        inputMode="numeric"
-                        min={0}
-                        type="number"
-                        value={quantities[product.id] ?? ""}
-                        onChange={(event) =>
-                          setQuantities((current) => ({ ...current, [product.id]: event.target.value }))
-                        }
-                        aria-label={`Quantity for ${product.name || "untitled product"}`}
-                      />
-                    </td>
+      <div className="mt-10 grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <section aria-labelledby="products-heading">
+          <h2 id="products-heading" className="sr-only">
+            Products
+          </h2>
+          {products.length === 0 ? (
+            <div className="empty-panel">
+              <p className="text-muted">The catalog is empty. No products have been added yet.</p>
+            </div>
+          ) : (
+            <div className="card overflow-clip">
+              <table className="data-table catalog-table" role="table">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th role="columnheader">Product</th>
+                    <th role="columnheader">SKU</th>
+                    {showUnits ? <th role="columnheader">Unit</th> : null}
+                    <th role="columnheader">Price</th>
+                    {showTests ? <th role="columnheader">Tests</th> : null}
+                    <th role="columnheader" className="w-44">Quantity</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+                </thead>
+                <tbody role="rowgroup">
+                  {products.map((product) => {
+                    const name = product.name || "Untitled product";
+                    const quantity = quantities[product.id] ?? "";
+                    return (
+                      <tr key={product.id} role="row" data-selected={Number(quantity) > 0}>
+                        <td role="cell" className="cell-name">
+                          <div className="font-semibold text-heading">{name}</div>
+                          {product.description ? <div className="mt-1 text-sm text-muted">{product.description}</div> : null}
+                        </td>
+                        <td role="cell" className="cell-sku num text-[13px] text-muted">{product.sku || ""}</td>
+                        {showUnits ? <td role="cell" className="cell-unit text-sm">{product.unit || ""}</td> : null}
+                        <td role="cell" className="cell-price price">
+                          {product.price_cents === null ? "" : `$${formatMoney(product.price_cents)}`}
+                        </td>
+                        {showTests ? (
+                          <td role="cell" className="cell-tests text-sm text-muted">
+                            {product.tests.map((test) => test.name || "Untitled test").join(", ")}
+                          </td>
+                        ) : null}
+                        <td role="cell" className="cell-qty">
+                          <div className="stepper">
+                            <button
+                              type="button"
+                              tabIndex={-1}
+                              aria-label={`Remove one ${name}`}
+                              disabled={!(Number(quantity) > 0)}
+                              onClick={() => step(product.id, -1)}
+                            >
+                              −
+                            </button>
+                            <input
+                              inputMode="numeric"
+                              min={0}
+                              type="number"
+                              placeholder="0"
+                              value={quantity}
+                              onChange={(event) => setQuantity(product.id, event.target.value)}
+                              aria-label={`Quantity for ${name}`}
+                            />
+                            <button type="button" tabIndex={-1} aria-label={`Add one ${name}`} onClick={() => step(product.id, 1)}>
+                              +
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
 
-      <section className="rounded-2xl border border-line bg-card p-5">
-        <h2 className="text-xl font-semibold">Order form</h2>
-        <p className="mt-2 text-muted">Enter the company, a contact, and quantities from the catalog.</p>
-        <form className="mt-4 grid gap-4" onSubmit={onSubmit}>
-          <label className="grid gap-1 text-sm">
-            Company
-            <input
-              className="rounded-lg border border-line bg-paper px-3 py-2"
-              value={company}
-              onChange={(event) => setCompany(event.target.value)}
-              required
-              maxLength={200}
-            />
-          </label>
-          <label className="grid gap-1 text-sm">
-            Contact
-            <input
-              className="rounded-lg border border-line bg-paper px-3 py-2"
-              value={contactName}
-              onChange={(event) => setContactName(event.target.value)}
-              required
-              maxLength={200}
-            />
-          </label>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-1 text-sm">
-              Email
+        <section
+          id="order-form"
+          className="card bg-gray-50 p-5 sm:p-6 xl:sticky xl:top-[calc(var(--header-height)+1.5rem)] xl:max-h-[calc(100dvh-var(--header-height)-3rem)] xl:overflow-y-auto"
+        >
+          <h2 className="card-title">Order form</h2>
+          <p className="mt-1 text-sm text-muted">Enter the company, a contact, and quantities from the catalog.</p>
+          <form className="mt-4 grid gap-3" onSubmit={onSubmit}>
+            <label className="field">
+              Company
               <input
-                className="rounded-lg border border-line bg-paper px-3 py-2"
-                type="email"
-                value={contactEmail}
-                onChange={(event) => setContactEmail(event.target.value)}
+                className="input input-sm"
+                value={company}
+                onChange={(event) => setCompany(event.target.value)}
+                autoComplete="organization"
+                required
                 maxLength={200}
               />
             </label>
-            <label className="grid gap-1 text-sm">
-              Phone
+            <label className="field">
+              Contact
               <input
-                className="rounded-lg border border-line bg-paper px-3 py-2"
-                value={contactPhone}
-                onChange={(event) => setContactPhone(event.target.value)}
-                maxLength={40}
+                className="input input-sm"
+                value={contactName}
+                onChange={(event) => setContactName(event.target.value)}
+                autoComplete="name"
+                required
+                maxLength={200}
               />
             </label>
-          </div>
-          <label className="grid gap-1 text-sm">
-            Notes
-            <textarea
-              className="min-h-24 rounded-lg border border-line bg-paper px-3 py-2"
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-              maxLength={2000}
-            />
-          </label>
-          {products.length === 0 ? (
-            <p className="text-sm text-muted">Quantities will appear here after products are added to the catalog.</p>
-          ) : (
-            <p className="text-sm text-muted">{selectedCount} product{selectedCount === 1 ? "" : "s"} selected.</p>
-          )}
-          {error ? <p className="text-sm text-red-800">{error}</p> : null}
-          {message ? <p className="text-sm text-accent">{message}</p> : null}
-          {paymentMethods ? <PaymentMethods methods={paymentMethods} level={3} /> : null}
-          <button
-            className="w-fit rounded-lg bg-accent px-4 py-2 text-accent-ink disabled:opacity-60"
-            type="submit"
-            disabled={pending || products.length === 0}
-          >
-            {pending ? "Submitting…" : "Submit order"}
-          </button>
-        </form>
-      </section>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="field">
+                Email
+                <input
+                  className="input input-sm"
+                  type="email"
+                  value={contactEmail}
+                  onChange={(event) => setContactEmail(event.target.value)}
+                  autoComplete="email"
+                  maxLength={200}
+                />
+              </label>
+              <label className="field">
+                Phone
+                <input
+                  className="input input-sm"
+                  type="tel"
+                  value={contactPhone}
+                  onChange={(event) => setContactPhone(event.target.value)}
+                  autoComplete="tel"
+                  maxLength={40}
+                />
+              </label>
+            </div>
+            <label className="field">
+              Notes
+              <textarea
+                className="input input-sm !min-h-16"
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                maxLength={2000}
+              />
+            </label>
+            {products.length === 0 ? (
+              <p className="text-sm text-muted">Quantities will appear here after products are added to the catalog.</p>
+            ) : (
+              <p className="num border-t border-line pt-3 text-sm text-heading">{selectedLabel}</p>
+            )}
+            <div className="grid gap-3" aria-live="polite">
+              {error ? <p className="notice notice-error">{error}</p> : null}
+              {message ? <p className="notice notice-success font-medium">{message}</p> : null}
+              {paymentMethods ? <PaymentMethods methods={paymentMethods} level={3} /> : null}
+            </div>
+            <button className="btn btn-block" type="submit" disabled={pending || products.length === 0}>
+              {pending ? "Submitting…" : "Submit order"}
+            </button>
+          </form>
+        </section>
+      </div>
+
+      {selectedCount > 0 ? (
+        <div className="sticky bottom-4 z-10 mt-6 flex items-center justify-between gap-3 rounded-full bg-forest-800 py-2 pr-2 pl-5 text-white shadow-float xl:hidden">
+          <span className="num text-[13px]">{selectedLabel}</span>
+          <a className="btn btn-sm" href="#order-form">
+            Order form
+          </a>
+        </div>
+      ) : null}
     </div>
   );
 }

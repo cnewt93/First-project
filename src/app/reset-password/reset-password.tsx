@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { PASSWORD_MAX, PASSWORD_MIN } from "@/lib/validate";
-
-const field = "rounded-lg border border-line bg-paper px-3 py-2";
+import { AuthCard } from "../ui";
 
 export function ResetPassword() {
   const [error, setError] = useState("");
@@ -41,22 +40,21 @@ export function ResetPassword() {
   }
 
   return (
-    <section className="mx-auto max-w-md rounded-2xl border border-line bg-card p-6">
-      <p className="text-sm text-muted">Customer account</p>
-      <h1 className="mt-1 text-2xl font-semibold">Choose a new password</h1>
+    <AuthCard>
+      <h1 className="headline-sm">Choose a new password</h1>
       {done ? (
         <>
-          <p className="mt-3 text-muted">Your password was changed, and every device was logged out.</p>
-          <Link className="mt-4 inline-block rounded-lg bg-accent px-4 py-2 text-sm text-accent-ink" href="/login">
+          <p className="mt-3 text-muted" role="status">Your password was changed, and every device was logged out.</p>
+          <Link className="btn btn-block mt-6" href="/login">
             Log in
           </Link>
         </>
       ) : (
-        <form className="mt-5 grid gap-3" method="post" onSubmit={onSubmit}>
-          <label className="grid gap-1 text-sm">
+        <form className="mt-7 grid gap-5" method="post" onSubmit={onSubmit}>
+          <label className="field">
             New password (at least {PASSWORD_MIN} characters)
             <input
-              className={field}
+              className="input"
               name="password"
               type="password"
               autoComplete="new-password"
@@ -65,20 +63,20 @@ export function ResetPassword() {
               required
             />
           </label>
-          <label className="grid gap-1 text-sm">
+          <label className="field">
             Confirm new password
-            <input className={field} name="confirmPassword" type="password" autoComplete="new-password" maxLength={PASSWORD_MAX} required />
+            <input className="input" name="confirmPassword" type="password" autoComplete="new-password" maxLength={PASSWORD_MAX} required />
           </label>
           {error ? (
-            <p className="text-sm text-red-800" role="alert">
+            <p className="notice notice-error" role="alert">
               {error}
             </p>
           ) : null}
-          <button className="w-fit rounded-lg bg-accent px-4 py-2 text-accent-ink disabled:opacity-60" type="submit" disabled={pending}>
+          <button className="btn btn-block" type="submit" disabled={pending}>
             {pending ? "Saving…" : "Save password"}
           </button>
         </form>
       )}
-    </section>
+    </AuthCard>
   );
 }

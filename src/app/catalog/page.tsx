@@ -1,40 +1,53 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { getAccessAccount, viewerCanUseCatalog } from "@/lib/access";
 import { dataStage } from "@/lib/auth";
 import { siteViewerForPage } from "@/lib/customer-session";
 import { listProductsForViewer } from "@/lib/prices";
 import { CatalogOrder } from "../catalog-order";
+import { PageBand } from "../ui";
 
 export const dynamic = "force-dynamic";
+
+const trail = [{ label: "Home", href: "/" }, { label: "Catalog" }];
+
+function CatalogGate({ text, children }: { text: string; children: ReactNode }) {
+  return (
+    <>
+      <PageBand trail={trail} />
+      <div className="container-page page-section">
+        <section className="empty-panel">
+          <h1 className="headline">Wholesale catalog</h1>
+          <p className="lede max-w-xl">{text}</p>
+          <div className="mt-2 flex flex-wrap justify-center gap-3">{children}</div>
+        </section>
+      </div>
+    </>
+  );
+}
 
 export default async function CatalogPage() {
   const viewer = await siteViewerForPage();
   if (!viewer) {
     return (
-      <section className="rounded-2xl border border-line bg-card p-6">
-        <h1 className="text-2xl font-semibold">Catalog</h1>
-        <p className="mt-3 text-muted">Log in, or register for an account, before the wholesale catalog opens.</p>
-        <div className="mt-4 flex gap-4 text-sm">
-          <Link className="underline" href="/login">
-            Log in
-          </Link>
-          <Link className="underline" href="/#register">
-            Go to registration
-          </Link>
-        </div>
-      </section>
+      <CatalogGate text="Log in to see your pricing and place an order.">
+        <Link className="btn" href="/login">
+          Log in
+        </Link>
+        <Link className="btn btn-quiet" href="/#register">
+          Apply for an account
+        </Link>
+      </CatalogGate>
     );
   }
 
   if (!(await viewerCanUseCatalog(viewer))) {
     return (
-      <section className="rounded-2xl border border-line bg-card p-6">
-        <h1 className="text-2xl font-semibold">Catalog</h1>
-        <p className="mt-3 text-muted">The catalog opens after the wholesale operator approves this account.</p>
-        <Link className="mt-4 inline-block text-sm underline" href="/#register">
-          Go to registration
+      <CatalogGate text="The catalog opens once your account is approved.">
+        <Link className="btn" href="/#register">
+          View application
         </Link>
-      </section>
+      </CatalogGate>
     );
   }
 
@@ -44,11 +57,14 @@ export default async function CatalogPage() {
     getAccessAccount(stage, viewer.sub),
   ]);
   return (
-    <CatalogOrder
-      products={products}
-      viewerName={viewer.name}
-      simulated={viewer.simulated}
-      account={account}
-    />
+    <>
+      <PageBand trail={trail} wide />
+      <CatalogOrder
+        products={products}
+        viewerName={viewer.name}
+        simulated={viewer.simulated}
+        account={account}
+      />
+    </>
   );
 }

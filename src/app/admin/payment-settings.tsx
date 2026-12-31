@@ -10,16 +10,14 @@ import {
   type PaymentSettings,
 } from "@/lib/payment-methods";
 
-const inputClass = "rounded-lg border border-line bg-paper px-3 py-2";
-
 export function WireDetailsReminder({ saved, onOpen }: { saved: PaymentSettings; onOpen?: () => void }) {
   if (hasWireDetails(saved.wire)) return null;
   return (
-    <div className="mt-4 rounded-xl border border-amber-700/40 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+    <div className="notice notice-warn mt-5">
       <p className="font-semibold">Wire details are missing</p>
       <p className="mt-1">Invoices leave out wire transfer until at least one wire field is saved.</p>
       {onOpen ? (
-        <button className="mt-2 font-medium underline" type="button" onClick={onOpen}>
+        <button className="mt-2 font-medium underline underline-offset-3" type="button" onClick={onOpen}>
           Add wire details
         </button>
       ) : null}
@@ -68,25 +66,25 @@ export function PaymentSettingsForm({
   }
 
   return (
-    <section className="rounded-2xl border border-line bg-card p-5">
-      <h2 className="text-xl font-semibold">Payment details</h2>
+    <section className="desk-panel">
+      <h2 className="card-title">Payment details</h2>
       <p className="mt-2 max-w-2xl text-sm text-muted">
         These appear on every invoice, including invoices for existing orders, and in the customer’s order confirmation. Cryptocurrency (save 5%) is always listed.
       </p>
       <form className="mt-5 grid gap-6" onSubmit={onSubmit}>
         <fieldset>
-          <legend className="font-semibold">Wire transfer</legend>
+          <legend className="font-semibold text-heading">Wire transfer</legend>
           <p className="mt-1 text-sm text-muted">Every field is optional. Blank fields stay off the invoice.</p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {WIRE_FIELDS.map((field) => (
               <label
                 key={field.key}
-                className={`grid content-start gap-1 text-sm ${field.key === "reference" ? "sm:col-span-2" : ""}`}
+                className={field.key === "reference" ? "field sm:col-span-2" : "field"}
               >
                 {field.label}
                 {field.multiline ? (
                   <textarea
-                    className={`min-h-20 ${inputClass}`}
+                    className="input"
                     value={draft.wire[field.key]}
                     onChange={(event) =>
                       edit({ ...draft, wire: { ...draft.wire, [field.key]: event.target.value } })
@@ -95,7 +93,7 @@ export function PaymentSettingsForm({
                   />
                 ) : (
                   <input
-                    className={inputClass}
+                    className="input"
                     value={draft.wire[field.key]}
                     onChange={(event) =>
                       edit({ ...draft, wire: { ...draft.wire, [field.key]: event.target.value } })
@@ -109,10 +107,10 @@ export function PaymentSettingsForm({
             ))}
           </div>
         </fieldset>
-        <label className="grid gap-1 text-sm">
+        <label className="field">
           {ADDITIONAL_INSTRUCTIONS_LABEL}
           <textarea
-            className={`min-h-24 ${inputClass}`}
+            className="input"
             value={draft.additionalInstructions}
             onChange={(event) => edit({ ...draft, additionalInstructions: event.target.value })}
             maxLength={ADDITIONAL_INSTRUCTIONS_MAX}
@@ -120,14 +118,14 @@ export function PaymentSettingsForm({
         </label>
         <div className="flex flex-wrap items-center gap-3">
           <button
-            className="rounded-lg bg-accent px-4 py-2 text-accent-ink disabled:opacity-60"
+            className="btn"
             type="submit"
             disabled={pending}
           >
             {pending ? "Saving…" : "Save payment details"}
           </button>
           {result ? (
-            <p className={`text-sm ${result.ok ? "text-accent" : "text-red-800"}`} role="status">
+            <p className={`notice ${result.ok ? "notice-success" : "notice-error"}`} role="status">
               {result.text}
             </p>
           ) : null}

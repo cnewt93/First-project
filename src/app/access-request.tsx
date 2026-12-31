@@ -40,7 +40,7 @@ export function AccessRequest({
       });
       const payload = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) {
-        setError(payload.error || "The access request could not be sent.");
+        setError(payload.error || "The application could not be sent.");
         return;
       }
       router.refresh();
@@ -50,53 +50,50 @@ export function AccessRequest({
   }
 
   return (
-    <section className="rounded-2xl border border-line bg-card p-6">
-      <p className="text-sm text-muted">Registration</p>
-      <h2 className="mt-1 text-2xl font-semibold tracking-tight">{status ? "Your wholesale registration" : "Register for wholesale access"}</h2>
-      <p className="mt-2 max-w-2xl text-muted">
-        {status ? "" : "Create the account by registering the company and contact. "}The catalog stays closed until the wholesale operator approves it.
-      </p>
+    <section className="form-card">
+      <h2 className="headline-sm">{status ? "Your application" : "Apply for an account"}</h2>
+      {status ? null : <p className="mt-3 text-muted">Tell us about your company and who to contact.</p>}
       {viewerName ? (
         <p className="mt-3 text-sm text-muted">
-          Viewing as {viewerName}
+          Signed in as {viewerName}
           {simulated ? " (simulated local viewer)" : ""}.
         </p>
       ) : null}
       {status === "pending" ? (
-        <p className="mt-4 rounded-xl border border-line bg-paper px-4 py-3 text-sm">
-          Your request is waiting for approval. You can update the details below.
+        <p className="notice notice-warn mt-5">
+          We are reviewing your application. You can update your details below.
         </p>
       ) : null}
       {status === "denied" ? (
-        <p className="mt-4 rounded-xl border border-line bg-paper px-4 py-3 text-sm">
-          This account was not approved. You can send the request again.
+        <p className="notice notice-error mt-5">
+          Your application was not approved. You can update your details and send it again.
         </p>
       ) : null}
-      <form className="mt-5 grid gap-3 sm:grid-cols-2" onSubmit={onSubmit}>
-        <label className="grid gap-1 text-sm">
+      <form className="mt-6 grid gap-4 sm:grid-cols-2" onSubmit={onSubmit}>
+        <label className="field">
           Company
           <input
-            className="rounded-lg border border-line bg-paper px-3 py-2"
+            className="input"
             value={company}
             onChange={(event) => setCompany(event.target.value)}
             maxLength={200}
             required
           />
         </label>
-        <label className="grid gap-1 text-sm">
+        <label className="field">
           Contact
           <input
-            className="rounded-lg border border-line bg-paper px-3 py-2"
+            className="input"
             value={contactName}
             onChange={(event) => setContactName(event.target.value)}
             maxLength={200}
             required
           />
         </label>
-        <label className="grid gap-1 text-sm">
+        <label className="field">
           Email
           <input
-            className="rounded-lg border border-line bg-paper px-3 py-2"
+            className="input"
             type="email"
             value={contactEmail}
             onChange={(event) => setContactEmail(event.target.value)}
@@ -104,27 +101,27 @@ export function AccessRequest({
             maxLength={200}
           />
         </label>
-        <label className="grid gap-1 text-sm">
+        <label className="field">
           Phone
           <input
-            className="rounded-lg border border-line bg-paper px-3 py-2"
+            className="input"
             value={contactPhone}
             onChange={(event) => setContactPhone(event.target.value)}
             maxLength={40}
           />
         </label>
-        <label className="grid gap-1 text-sm sm:col-span-2">
-          Note
+        <label className="field sm:col-span-2">
+          Note (optional)
           <textarea
-            className="min-h-20 rounded-lg border border-line bg-paper px-3 py-2"
+            className="input"
             value={note}
             onChange={(event) => setNote(event.target.value)}
             maxLength={2000}
           />
         </label>
-        {error ? <p className="text-sm text-red-800 sm:col-span-2">{error}</p> : null}
-        <button className="w-fit rounded-lg bg-accent px-4 py-2 text-accent-ink" type="submit" disabled={pending}>
-          {status ? "Update registration" : "Register"}
+        {error ? <p className="notice notice-error sm:col-span-2" role="alert">{error}</p> : null}
+        <button className="btn sm:w-fit" type="submit" disabled={pending}>
+          {status ? "Update application" : "Submit application"}
         </button>
       </form>
     </section>

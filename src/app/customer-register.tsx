@@ -5,8 +5,6 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PASSWORD_MAX, PASSWORD_MIN } from "@/lib/validate";
 
-const field = "rounded-lg border border-line bg-paper px-3 py-2";
-
 export function CustomerRegister() {
   const router = useRouter();
   const [error, setError] = useState("");
@@ -30,51 +28,49 @@ export function CustomerRegister() {
       });
       if (!response.ok) {
         const payload = (await response.json().catch(() => ({}))) as { error?: string };
-        setError(payload.error || "The registration could not be sent. Try again.");
+        setError(payload.error || "The application could not be sent. Try again.");
         return;
       }
+      // The review notice replaces this form and sits at its top, above the button just used.
+      document.getElementById("register")?.scrollIntoView();
       router.refresh();
     } catch {
-      setError("The registration could not be sent. Check your connection and try again.");
+      setError("The application could not be sent. Check your connection and try again.");
     } finally {
       setPending(false);
     }
   }
 
   return (
-    <section className="rounded-2xl border border-line bg-card p-6">
-      <p className="text-sm text-muted">Registration</p>
-      <h2 className="mt-1 text-2xl font-semibold tracking-tight">Create a wholesale account</h2>
-      <p className="mt-2 max-w-2xl text-muted">
-        Register the company and contact, and choose a password. The catalog opens after the wholesale operator approves the account.
-      </p>
-      <p className="mt-3 text-sm text-muted">
-        Already registered?{" "}
-        <Link className="text-ink underline" href="/login">
+    <section className="form-card">
+      <h2 className="headline-sm">Apply for an account</h2>
+      <p className="mt-3 text-muted">
+        Already have an account?{" "}
+        <Link className="text-link" href="/login">
           Log in
         </Link>
       </p>
-      <form className="mt-5 grid gap-3 sm:grid-cols-2" method="post" onSubmit={onSubmit}>
-        <label className="grid gap-1 text-sm">
+      <form className="mt-7 grid gap-5 sm:grid-cols-2" method="post" onSubmit={onSubmit}>
+        <label className="field">
           Company
-          <input className={field} name="company" autoComplete="organization" maxLength={200} required />
+          <input className="input" name="company" autoComplete="organization" maxLength={200} required />
         </label>
-        <label className="grid gap-1 text-sm">
+        <label className="field">
           Contact
-          <input className={field} name="contactName" autoComplete="name" maxLength={200} required />
+          <input className="input" name="contactName" autoComplete="name" maxLength={200} required />
         </label>
-        <label className="grid gap-1 text-sm">
+        <label className="field">
           Email
-          <input className={field} name="email" type="email" autoComplete="username" maxLength={200} required />
+          <input className="input" name="email" type="email" autoComplete="username" maxLength={200} required />
         </label>
-        <label className="grid gap-1 text-sm">
+        <label className="field">
           Phone
-          <input className={field} name="contactPhone" type="tel" autoComplete="tel" maxLength={40} required />
+          <input className="input" name="contactPhone" type="tel" autoComplete="tel" maxLength={40} required />
         </label>
-        <label className="grid gap-1 text-sm">
+        <label className="field">
           Password (at least {PASSWORD_MIN} characters)
           <input
-            className={field}
+            className="input"
             name="password"
             type="password"
             autoComplete="new-password"
@@ -83,21 +79,21 @@ export function CustomerRegister() {
             required
           />
         </label>
-        <label className="grid gap-1 text-sm">
+        <label className="field">
           Confirm password
-          <input className={field} name="confirmPassword" type="password" autoComplete="new-password" maxLength={PASSWORD_MAX} required />
+          <input className="input" name="confirmPassword" type="password" autoComplete="new-password" maxLength={PASSWORD_MAX} required />
         </label>
-        <label className="grid gap-1 text-sm sm:col-span-2">
+        <label className="field sm:col-span-2">
           Note (optional)
-          <textarea className={`min-h-20 ${field}`} name="note" maxLength={2000} />
+          <textarea className="input" name="note" maxLength={2000} />
         </label>
         {error ? (
-          <p className="text-sm text-red-800 sm:col-span-2" role="alert">
+          <p className="notice notice-error sm:col-span-2" role="alert">
             {error}
           </p>
         ) : null}
-        <button className="w-fit rounded-lg bg-accent px-4 py-2 text-accent-ink disabled:opacity-60" type="submit" disabled={pending}>
-          {pending ? "Sending…" : "Register"}
+        <button className="btn sm:w-fit" type="submit" disabled={pending}>
+          {pending ? "Sending…" : "Submit application"}
         </button>
       </form>
     </section>

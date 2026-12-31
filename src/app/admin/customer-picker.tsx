@@ -65,10 +65,10 @@ export function CustomerPicker({
 
   return (
     <div className="relative max-w-xl">
-      <label className="grid gap-1 text-sm">
+      <label className="field">
         Customer
         <input
-          className="w-full rounded-lg border border-line bg-paper py-2 pl-3 pr-9"
+          className="input !pr-10"
           role="combobox"
           aria-expanded={open}
           aria-controls={listId}
@@ -88,7 +88,7 @@ export function CustomerPicker({
           onKeyDown={onKeyDown}
         />
       </label>
-      <span aria-hidden="true" className="pointer-events-none absolute bottom-2.5 right-3 text-xs text-muted">
+      <span aria-hidden="true" className="pointer-events-none absolute bottom-4 right-4 text-[10px] text-green-700">
         ▼
       </span>
       <ul
@@ -97,7 +97,7 @@ export function CustomerPicker({
         role="listbox"
         aria-label="Customers"
         hidden={!open}
-        className="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-lg border border-line bg-card p-1 text-sm shadow-lg"
+        className="absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-y-auto rounded-[10px] border border-line-strong bg-card p-1.5 text-sm shadow-float"
       >
         {matches.map((option, index) => (
           <li
@@ -105,7 +105,7 @@ export function CustomerPicker({
             id={`${listId}-${index}`}
             role="option"
             aria-selected={option.id === selected?.id}
-            className={`cursor-pointer rounded-md px-3 py-2 ${index === active ? "bg-paper" : ""}`}
+            className={`cursor-pointer rounded-md px-3 py-2 ${index === active ? "bg-green-50" : ""}`}
             // Keeps focus in the input, whose blur would close the list before the click lands.
             onMouseDown={(event) => event.preventDefault()}
             onMouseMove={() => setActive(index)}

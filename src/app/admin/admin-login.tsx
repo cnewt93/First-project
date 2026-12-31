@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AuthCard } from "../ui";
 
 export function AdminLogin() {
   const router = useRouter();
@@ -30,15 +32,20 @@ export function AdminLogin() {
   }
 
   return (
-    <section className="mx-auto max-w-md rounded-2xl border border-line bg-card p-6">
-      <p className="text-sm text-muted">Operator access</p>
-      <h1 className="mt-1 text-2xl font-semibold">Admin login</h1>
-      <p className="mt-3 text-muted">Sign in with the wholesale operator email and password.</p>
-      <form className="mt-5 grid gap-3" method="post" onSubmit={submit}>
-        <label className="grid gap-1 text-sm">
+    <AuthCard>
+      <h1 className="headline-sm">Admin login</h1>
+      <p className="mt-3 text-muted">
+        For Orbitrex staff. Customers can{" "}
+        <Link className="text-link" href="/login">
+          log in here
+        </Link>
+        .
+      </p>
+      <form className="mt-7 grid gap-5" method="post" onSubmit={submit}>
+        <label className="field">
           Email
           <input
-            className="rounded-lg border border-line bg-paper px-3 py-2"
+            className="input"
             type="email"
             name="email"
             autoComplete="username"
@@ -47,10 +54,10 @@ export function AdminLogin() {
             required
           />
         </label>
-        <label className="grid gap-1 text-sm">
+        <label className="field">
           Password
           <input
-            className="rounded-lg border border-line bg-paper px-3 py-2"
+            className="input"
             type="password"
             name="password"
             autoComplete="current-password"
@@ -59,11 +66,15 @@ export function AdminLogin() {
             required
           />
         </label>
-        {error ? <p className="text-sm text-red-800">{error}</p> : null}
-        <button className="w-fit rounded-lg bg-accent px-4 py-2 text-accent-ink" type="submit" disabled={pending}>
+        {error ? (
+          <p className="notice notice-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <button className="btn btn-block" type="submit" disabled={pending}>
           {pending ? "Signing in…" : "Sign in"}
         </button>
       </form>
-    </section>
+    </AuthCard>
   );
 }

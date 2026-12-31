@@ -1,12 +1,18 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { JetBrains_Mono, Poppins } from "next/font/google";
 import { siteViewerForPage } from "@/lib/customer-session";
 import { CustomerLogout } from "./customer-logout";
 import "./globals.css";
+import { SiteFooter } from "./site-footer";
+import { AccountLink, SiteHeader } from "./site-header";
+import { Icon } from "./ui";
+
+const poppins = Poppins({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-poppins" });
+const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
 
 export const metadata: Metadata = {
-  title: "Orbitrex wholesale orders",
-  description: "Orbitrex Peptides wholesale ordering and account registration.",
+  title: "Orbitrex Peptides wholesale",
+  description: "Wholesale peptide supply for businesses. Apply for a trade account to see your pricing and place bulk orders.",
 };
 
 export const dynamic = "force-dynamic";
@@ -18,40 +24,29 @@ export default async function RootLayout({
 }>) {
   const loggedIn = (await siteViewerForPage())?.kind === "customer";
   return (
-    <html lang="en">
-      <body className="min-h-screen antialiased">
-        <header className="border-b border-line bg-card">
-          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 py-4">
-            <Link href="/" className="flex items-center gap-3">
-              <img src="/orbitrex-peptides.png" alt="Orbitrex Peptides" className="h-10 w-auto" />
-              <span className="hidden text-sm font-semibold tracking-tight sm:inline">Wholesale orders</span>
-            </Link>
-            <nav className="flex gap-4 whitespace-nowrap text-sm">
-              <Link href="/" className="text-muted hover:text-ink">
-                Home
-              </Link>
-              <Link href="/catalog" className="text-muted hover:text-ink">
-                Catalog
-              </Link>
+    <html lang="en" data-scroll-behavior="smooth" className={`${poppins.variable} ${jetbrains.variable}`}>
+      <body className="flex min-h-screen flex-col">
+        <aside className="announcement-bar" aria-label="Pack size">
+          Items are in 10 packs unless otherwise specified.
+        </aside>
+        <SiteHeader
+          loggedIn={loggedIn}
+          account={
+            <>
+              <AccountLink href="/admin">Admin</AccountLink>
               {loggedIn ? (
-                <CustomerLogout className="text-muted hover:text-ink" />
+                <CustomerLogout className="account-link account-link-main" />
               ) : (
-                <>
-                  <Link href="/#register" className="text-muted hover:text-ink">
-                    Register
-                  </Link>
-                  <Link href="/login" className="text-muted hover:text-ink">
-                    Log in
-                  </Link>
-                </>
+                <AccountLink href="/login" main>
+                  <Icon name="account" />
+                  Log in
+                </AccountLink>
               )}
-              <Link href="/admin" className="text-muted hover:text-ink">
-                Admin
-              </Link>
-            </nav>
-          </div>
-        </header>
-        <main className="mx-auto max-w-5xl px-5 py-8">{children}</main>
+            </>
+          }
+        />
+        <main className="flex-1">{children}</main>
+        <SiteFooter loggedIn={loggedIn} />
       </body>
     </html>
   );

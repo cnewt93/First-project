@@ -21,8 +21,8 @@ type Notice = { tone: "error" | "ok"; text: string };
 
 const CATALOG: CustomerOption = { id: null, label: "Catalog prices (default for everyone)", detail: "" };
 
-const secondaryButton = "rounded-lg border border-line px-3 py-2 disabled:opacity-50";
-const rowButton = "whitespace-nowrap rounded-md border border-line bg-card px-2 py-1 text-xs";
+const secondaryButton = "btn btn-quiet btn-sm";
+const rowButton = "btn btn-quiet !min-h-8 whitespace-nowrap !px-3 !py-1 !text-xs";
 
 function optionFor(account: AccessAccount): CustomerOption {
   const email = account.contact_email || account.viewer_email;
@@ -87,12 +87,12 @@ export function AdminPrices({
   const selected = missing ? null : (options.find((option) => option.id === (account?.id ?? null)) ?? null);
 
   return (
-    <section className="rounded-2xl border border-line bg-card p-4 sm:p-5">
-      <h2 className="text-xl font-semibold">Prices</h2>
+    <section className="desk-panel">
+      <h2 className="card-title">Prices</h2>
       <p className="mt-2 text-sm text-muted">
         Choose catalog prices or one customer, edit as many prices as you need, then save them together. Orders already placed keep their prices.
       </p>
-      <div className="mt-4">
+      <div className="mt-5">
         <CustomerPicker
           options={options}
           selected={selected}
@@ -112,7 +112,7 @@ export function AdminPrices({
           leaveRef={leaveRef}
         />
       ) : (
-        <p className="mt-4 text-sm text-red-800">
+        <p className="notice notice-error mt-5">
           That customer is not approved, or no longer exists. Choose another customer, or approve the account in Access.
         </p>
       )}
@@ -382,10 +382,10 @@ function PriceTable({
   return (
     <>
       <div className="mt-4 flex flex-wrap items-end gap-x-5 gap-y-3 text-sm">
-        <label className="grid w-full gap-1 sm:w-72">
+        <label className="field w-full sm:w-72">
           Find a product
           <input
-            className="rounded-lg border border-line bg-paper px-3 py-2"
+            className="input input-sm"
             type="search"
             placeholder="Name or SKU"
             value={search}
@@ -394,7 +394,7 @@ function PriceTable({
         </label>
         {account ? (
           <label className="flex items-center gap-2 py-2">
-            <input type="checkbox" checked={customOnly} onChange={(event) => setCustomOnly(event.target.checked)} />
+            <input className="size-4 accent-green-600" type="checkbox" checked={customOnly} onChange={(event) => setCustomOnly(event.target.checked)} />
             Custom only ({customCount})
           </label>
         ) : null}
@@ -405,8 +405,8 @@ function PriceTable({
           : "These prices apply to every customer who has no custom price. Custom prices stay as they are."}
       </p>
 
-      <table className="mt-3 block w-full text-left text-sm sm:table">
-        <thead className="hidden sm:table-header-group">
+      <table className="price-editor mt-4 block w-full text-left text-sm lg:table">
+        <thead className="hidden lg:table-header-group">
           <tr className="border-b border-line text-muted">
             <th className="py-2 pl-2 pr-3 font-medium">Product</th>
             <th className="py-2 pr-3 font-medium">SKU</th>
@@ -415,7 +415,7 @@ function PriceTable({
               <>
                 <th className="py-2 pr-3 text-right font-medium">Catalog</th>
                 <th className="py-2 pr-3 font-medium">Customer price</th>
-                <th className="py-2 pr-3 text-right font-medium">Customer sees</th>
+                <th className="py-2 pr-5 text-right font-medium">Customer sees</th>
                 <th className="py-2 pr-3 font-medium">Difference</th>
               </>
             ) : (
@@ -426,7 +426,7 @@ function PriceTable({
             </th>
           </tr>
         </thead>
-        <tbody className="block sm:table-row-group">
+        <tbody className="block lg:table-row-group">
           {visible.map((row, index) => {
             const { product } = row;
             const name = product.name || "Untitled product";
@@ -437,46 +437,46 @@ function PriceTable({
             // Both buttons stay out of the tab order so Tab goes down the prices. Typing does the same work.
             const canReset = account !== null && row.saved !== null && row.text.trim() !== "";
             const canUndo = row.dirty && !row.conflict;
-            const tint = row.dirty ? "bg-amber-50" : "";
+            const tint = row.dirty ? "bg-[#fffaed]" : "";
             const divider = note ? "" : "border-b border-line/70";
             return (
               <Fragment key={product.id}>
                 <tr
                   data-product={product.sku ?? product.id}
-                  className={`grid grid-cols-2 gap-x-3 gap-y-2 px-2 py-3 sm:table-row ${tint} ${divider}`}
+                  className={`grid grid-cols-2 gap-x-3 sm:grid-cols-4 gap-y-2 px-2 py-3 lg:table-row ${tint} ${divider}`}
                 >
-                  <td className="col-span-2 sm:py-1.5 sm:pl-2 sm:pr-3">
-                    <span className="font-medium">{name}</span>
+                  <td className="col-span-2 lg:py-1.5 lg:pl-2 lg:pr-3">
+                    <span className="mr-2 font-semibold text-heading">{name}</span>
                     {custom ? (
-                      <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-xs text-accent-ink">Custom</span>
+                      <span className="chip chip-approved mr-1 !px-2 !py-0.5 !text-[10px]">Custom</span>
                     ) : null}
                     {row.dirty ? (
-                      <span className="ml-2 rounded-full bg-amber-200 px-2 py-0.5 text-xs text-amber-950">Unsaved</span>
+                      <span className="chip chip-pending !px-2 !py-0.5 !text-[10px]">Unsaved</span>
                     ) : null}
                   </td>
-                  <td className="text-muted sm:whitespace-nowrap sm:py-1.5 sm:pr-3">
-                    <span className="sm:hidden">SKU </span>
+                  <td className="text-muted lg:whitespace-nowrap lg:py-1.5 lg:pr-3">
+                    <span className="lg:hidden">SKU </span>
                     {product.sku || "—"}
                   </td>
-                  <td className="text-muted sm:py-1.5 sm:pr-3">
-                    <span className="sm:hidden">Unit </span>
+                  <td className="text-muted lg:py-1.5 lg:pr-3">
+                    <span className="lg:hidden">Unit </span>
                     {product.unit || "—"}
                   </td>
                   {account ? (
-                    <td className="tabular-nums sm:py-1.5 sm:pr-3 sm:text-right">
-                      <span className="block text-xs text-muted sm:hidden">Catalog</span>
+                    <td className="num lg:py-1.5 lg:pr-3 lg:text-right">
+                      <span className="block text-xs text-muted lg:hidden">Catalog</span>
                       {money(product.price_cents)}
                     </td>
                   ) : null}
-                  <td className="sm:py-1.5 sm:pr-3">
-                    <label className="block text-xs text-muted sm:hidden" htmlFor={`price-${product.id}`}>
+                  <td className="lg:py-1.5 lg:pr-3">
+                    <label className="block text-xs text-muted lg:hidden" htmlFor={`price-${product.id}`}>
                       {account ? "Customer price" : "Catalog price"}
                     </label>
                     <span className="flex items-center gap-1">
                       <span className="text-muted">$</span>
                       <input
                         id={`price-${product.id}`}
-                        className={`w-24 scroll-mb-32 rounded-lg border bg-paper px-2 py-1 text-right tabular-nums ${note?.tone === "error" ? "border-red-800" : "border-line"}`}
+                        className={`input input-sm num !min-h-9 w-28 scroll-mb-32 text-right ${note?.tone === "error" ? "border-danger" : ""}`}
                         inputMode="decimal"
                         autoComplete="off"
                         enterKeyHint="next"
@@ -495,17 +495,17 @@ function PriceTable({
                   </td>
                   {account ? (
                     <>
-                      <td className="font-medium tabular-nums sm:py-1.5 sm:pr-3 sm:text-right">
-                        <span className="block text-xs font-normal text-muted sm:hidden">Customer sees</span>
+                      <td className="font-medium num lg:py-1.5 lg:pr-5 lg:text-right">
+                        <span className="block text-xs font-normal text-muted lg:hidden">Customer sees</span>
                         {money(sees)}
                       </td>
-                      <td className="tabular-nums sm:whitespace-nowrap sm:py-1.5 sm:pr-3">
-                        <span className="block text-xs text-muted sm:hidden">Difference</span>
+                      <td className="num lg:whitespace-nowrap lg:py-1.5 lg:pr-3">
+                        <span className="block text-xs text-muted lg:hidden">Difference</span>
                         {custom && sees !== null ? difference(sees, product.price_cents) : <span className="text-muted">—</span>}
                       </td>
                     </>
                   ) : null}
-                  <td className={`self-end sm:table-cell sm:py-1.5 sm:pr-2 sm:text-right ${account ? "col-span-2" : ""} ${canReset || canUndo ? "" : "hidden"}`}>
+                  <td className={`self-end lg:table-cell lg:py-1.5 lg:pr-2 lg:text-right ${account ? "col-span-2" : ""} ${canReset || canUndo ? "" : "hidden"}`}>
                     <span className="inline-flex gap-1">
                       {canReset ? (
                         <button className={rowButton} type="button" tabIndex={-1} disabled={saving} aria-label={`Use catalog price for ${name}`} onClick={() => edit(row, "")}>
@@ -521,13 +521,13 @@ function PriceTable({
                   </td>
                 </tr>
                 {note ? (
-                  <tr className={`block border-b border-line/70 px-2 pb-3 sm:table-row ${tint}`}>
-                    <td className="block sm:table-cell sm:pb-2 sm:pl-2" colSpan={columns}>
-                      <span id={noteId} className={note.tone === "error" ? "text-red-800" : "text-muted"}>
+                  <tr className={`block border-b border-line/70 px-2 pb-3 lg:table-row ${tint}`}>
+                    <td className="block lg:table-cell lg:pb-2 lg:pl-2" colSpan={columns}>
+                      <span id={noteId} className={note.tone === "error" ? "text-danger" : "text-muted"}>
                         {note.text}
                       </span>
                       {row.conflict ? (
-                        <span className="ml-2 inline-flex flex-wrap gap-1">
+                        <span className="mt-2 flex flex-wrap gap-1.5">
                           {row.price === "invalid" ? null : (
                             <button className={rowButton} type="button" disabled={saving} onClick={() => keepMine(row)}>
                               Keep my {row.price === null ? "blank price" : money(row.price)}
@@ -556,9 +556,9 @@ function PriceTable({
         </p>
       ) : null}
 
-      <div className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-b-2xl border-t border-line bg-card px-4 py-3 text-sm sm:-mx-5 sm:-mb-5 sm:px-5">
+      <div className="sticky bottom-0 z-10 -mx-5 -mb-5 mt-5 flex flex-wrap items-center justify-between gap-3 rounded-b-2xl border-t border-line bg-card px-5 py-3 text-sm sm:-mx-7 sm:-mb-7 sm:px-7">
         <div className="min-w-0 flex-1 basis-52" role="status">
-          {notice ? <p className={notice.tone === "error" ? "text-red-800" : "text-accent"}>{notice.text}</p> : null}
+          {notice ? <p className={notice.tone === "error" ? "text-danger" : "text-green-700"}>{notice.text}</p> : null}
           {dirtyCount > 0 ? (
             <p className="font-medium">
               {dirtyCount} unsaved {dirtyCount === 1 ? "change" : "changes"}
@@ -583,7 +583,7 @@ function PriceTable({
             Discard
           </button>
           <button
-            className="rounded-lg bg-accent px-4 py-2 text-accent-ink disabled:opacity-50"
+            className="btn btn-sm"
             type="button"
             disabled={saving || dirtyCount === 0}
             onClick={save}

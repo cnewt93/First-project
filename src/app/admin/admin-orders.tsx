@@ -27,8 +27,8 @@ const FILTERS: { id: OrderFilter; label: string; about: string }[] = [
   { id: "all", label: "All", about: "Every order, including cancelled ones." },
 ];
 
-const button = "rounded-lg border border-line px-3 py-2 disabled:opacity-60";
-const primaryButton = "rounded-lg bg-accent px-3 py-2 text-accent-ink disabled:opacity-60";
+const button = "btn btn-quiet btn-sm";
+const primaryButton = "btn btn-sm";
 
 type Send = (path: string, method: "PUT" | "DELETE", body: unknown, done: string) => Promise<string | null>;
 
@@ -77,10 +77,10 @@ export function AdminOrders({ orders }: { orders: Order[] }) {
   }
 
   return (
-    <section className="rounded-2xl border border-line bg-card p-4 sm:p-5">
-      <h2 className="text-xl font-semibold">Orders</h2>
+    <section className="desk-panel">
+      <h2 className="card-title">Orders</h2>
 
-      <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         <Tile label="Outstanding" value={summary.counts.outstanding} note="to be paid or shipped" />
         <Tile
           label="Owed to you"
@@ -97,11 +97,11 @@ export function AdminOrders({ orders }: { orders: Order[] }) {
         <Tile label="Shipped" value={summary.counts.shipped} note="orders" />
       </dl>
 
-      <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Filter orders">
+      <div className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" role="group" aria-label="Filter orders">
         {FILTERS.map((entry) => (
           <button
             key={entry.id}
-            className={`rounded-lg px-3 py-2 text-sm ${filter === entry.id ? "bg-accent text-accent-ink" : "border border-line"}`}
+            className="btn btn-quiet btn-sm !px-4"
             type="button"
             aria-pressed={filter === entry.id}
             onClick={() => setFilter(entry.id)}
@@ -110,12 +110,12 @@ export function AdminOrders({ orders }: { orders: Order[] }) {
           </button>
         ))}
       </div>
-      <p className="mt-2 text-sm text-muted">{current.about}</p>
+      <p className="mt-3 text-sm text-muted">{current.about}</p>
 
-      <label className="mt-4 grid max-w-md gap-1 text-sm">
+      <label className="field mt-5 max-w-md">
         Search company, contact, order number or tracking number
         <input
-          className="rounded-lg border border-line bg-paper px-3 py-2"
+          className="input input-sm"
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -123,14 +123,14 @@ export function AdminOrders({ orders }: { orders: Order[] }) {
         />
       </label>
 
-      <div className="sticky top-2 z-10 mt-4" role="status">
+      <div className="sticky top-[calc(var(--header-height)+0.75rem)] z-10 mt-5" role="status">
         {notice ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent bg-card px-3 py-2 text-sm shadow-sm">
+          <div className="notice notice-success flex flex-wrap items-center justify-between gap-x-4 gap-y-2 shadow-lift">
             <p>{notice.text}</p>
             <div className="flex gap-3">
               {noticeHidden ? (
                 <button
-                  className="font-medium underline"
+                  className="text-link"
                   type="button"
                   onClick={() => {
                     setFilter("all");
@@ -141,7 +141,7 @@ export function AdminOrders({ orders }: { orders: Order[] }) {
                   Show order {notice.orderId}
                 </button>
               ) : null}
-              <button className="underline" type="button" onClick={() => setNotice(null)}>
+              <button className="text-link" type="button" onClick={() => setNotice(null)}>
                 Dismiss
               </button>
             </div>
@@ -150,14 +150,14 @@ export function AdminOrders({ orders }: { orders: Order[] }) {
       </div>
 
       {visible.length === 0 ? (
-        <div className="mt-4 rounded-xl border border-line p-4 text-muted">
+        <div className="empty-panel mt-5 !px-5 !py-10 text-muted">
           {orders.length === 0 ? (
             <p>No orders yet. An order appears here when a customer submits one.</p>
           ) : searching ? (
             <p>
               No match for “{query.trim()}” under {current.label}.{" "}
               {filter !== "all" && found.length > 0 ? (
-                <button className="underline" type="button" onClick={() => setFilter("all")}>
+                <button className="text-link" type="button" onClick={() => setFilter("all")}>
                   Show {found.length} under All
                 </button>
               ) : null}
@@ -167,7 +167,7 @@ export function AdminOrders({ orders }: { orders: Order[] }) {
           )}
         </div>
       ) : (
-        <ul className="mt-4 space-y-3">
+        <ul className="desk-list mt-5">
           {visible.map(({ order, standing }) => (
             <OrderRow
               key={order.id}
@@ -187,23 +187,23 @@ export function AdminOrders({ orders }: { orders: Order[] }) {
 
 function Tile({ label, value, note }: { label: string; value: string | number; note: string }) {
   return (
-    <div className="flex flex-col rounded-xl border border-line bg-paper/60 px-3 py-3">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="mt-1 text-xl font-semibold tabular-nums">{value}</dd>
+    <div className="flex min-w-0 flex-col rounded-[10px] border border-line bg-gray-50 px-3 py-4 sm:px-4">
+      <dt className="text-[13px] font-medium text-heading">{label}</dt>
+      <dd className="num mt-1 text-[17px] font-medium text-heading sm:text-xl [overflow-wrap:anywhere]">{value}</dd>
       <dd className="text-xs text-muted">{note}</dd>
     </div>
   );
 }
 
 const tones = {
-  todo: "border-red-800/40 bg-red-50 text-red-900",
-  part: "border-amber-700/40 bg-amber-50 text-amber-950",
-  done: "border-accent/40 bg-accent/10 text-accent",
-  off: "border-line bg-paper text-muted",
+  todo: "chip-denied",
+  part: "chip-pending",
+  done: "chip-approved",
+  off: "",
 };
 
 function Label({ tone, children }: { tone: keyof typeof tones; children: React.ReactNode }) {
-  return <span className={`rounded-md border px-2 py-0.5 text-sm font-medium ${tones[tone]}`}>{children}</span>;
+  return <span className={`chip !tracking-[0.06em] ${tones[tone]}`}>{children}</span>;
 }
 
 function StandingLabels({ order, standing }: { order: Order; standing: OrderStanding }) {
@@ -244,20 +244,20 @@ function OrderRow({
   const detailId = `order-${order.id}-details`;
   const owes = !standing.cancelled && standing.owedCents !== 0;
   return (
-    <li className="rounded-xl border border-line">
+    <li className="min-w-0 rounded-[10px] border border-line">
       <button
-        className="flex w-full items-start gap-3 rounded-xl p-4 text-left hover:bg-paper/60"
+        className="flex w-full items-start gap-3 rounded-[10px] p-4 text-left transition-colors hover:bg-green-50"
         type="button"
         aria-expanded={open}
         aria-controls={detailId}
         onClick={onToggle}
       >
-        <span aria-hidden="true" className={`mt-0.5 text-muted transition-transform ${open ? "rotate-90" : ""}`}>
+        <span aria-hidden="true" className={`mt-0.5 text-green-700 transition-transform ${open ? "rotate-90" : ""}`}>
           ▸
         </span>
         <span className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-6 gap-y-2">
           <span className="min-w-0">
-            <span className="block font-medium [overflow-wrap:anywhere]">
+            <span className="block font-semibold text-heading [overflow-wrap:anywhere]">
               Order {order.id} · {order.company}
             </span>
             <span className="block text-sm text-muted">{formatOrderDate(order.created_at)}</span>
@@ -265,12 +265,12 @@ function OrderRow({
               <StandingLabels order={order} standing={standing} />
             </span>
           </span>
-          <span className="tabular-nums sm:text-right">
-            <span className="block font-medium">
+          <span className="tabular-nums sm:ml-auto sm:text-right">
+            <span className="block font-medium text-heading">
               {standing.totalCents === null ? "Price not set" : `Total ${usd(standing.totalCents)}`}
             </span>
             {owes ? (
-              <span className="block text-sm font-medium text-red-900">
+              <span className="block text-sm font-medium text-danger">
                 {standing.owedCents === null ? "Amount owed unknown" : `Owes ${usd(standing.owedCents)}`}
               </span>
             ) : null}
@@ -301,11 +301,11 @@ function TrackingNumbers({ shipment }: { shipment: OrderShipment }) {
           <li key={number} className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="text-muted">{shipment.carrier === "other" ? "Tracking" : carrierLabel(shipment.carrier)}</span>
             {url ? (
-              <a className="underline [overflow-wrap:anywhere]" href={url} target="_blank" rel="noopener noreferrer">
+              <a className="num text-link [overflow-wrap:anywhere]" href={url} target="_blank" rel="noopener noreferrer">
                 {number}
               </a>
             ) : (
-              <span className="[overflow-wrap:anywhere]">{number}</span>
+              <span className="num [overflow-wrap:anywhere]">{number}</span>
             )}
             <CopyButton value={number} />
           </li>
@@ -327,7 +327,7 @@ function CopyButton({ value }: { value: string }) {
     setTimeout(() => setState("idle"), 2000);
   }
   return (
-    <button className="rounded-lg border border-line px-2 py-1" type="button" aria-label={`Copy tracking number ${value}`} onClick={copy}>
+    <button className="btn btn-quiet !min-h-8 !px-3 !py-1 !text-xs" type="button" aria-label={`Copy tracking number ${value}`} onClick={copy}>
       <span aria-live="polite">{state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : "Copy"}</span>
     </button>
   );
@@ -355,9 +355,9 @@ function OrderDetails({
   }
 
   return (
-    <div className="grid gap-4 border-t border-line p-4 text-sm lg:grid-cols-2">
+    <div className="grid gap-5 border-t border-line p-4 text-sm sm:p-5 lg:grid-cols-2">
       <div>
-        <h3 className="font-semibold">Items</h3>
+        <h3 className="text-[15px] font-semibold text-heading">Items</h3>
         <ul className="mt-2 divide-y divide-line/70">
           {order.lines.map((line) => (
             <li key={line.id} className="flex justify-between gap-4 py-1.5">
@@ -365,7 +365,7 @@ function OrderDetails({
                 {line.quantity} × {line.product_name || "Untitled product"}
                 {line.sku ? <span className="text-muted"> · {line.sku}</span> : null}
               </span>
-              <span className="shrink-0 tabular-nums">
+              <span className="num shrink-0">
                 {line.unit_price_cents === null ? "Price not set" : usd(line.unit_price_cents * line.quantity)}
               </span>
             </li>
@@ -375,19 +375,19 @@ function OrderDetails({
 
       <div className="space-y-4">
         <div>
-          <h3 className="font-semibold">Contact</h3>
+          <h3 className="text-[15px] font-semibold text-heading">Contact</h3>
           <p className="mt-2 [overflow-wrap:anywhere]">
             {[order.contact_name, order.contact_email, order.contact_phone].filter(Boolean).join(" · ")}
           </p>
         </div>
         <div>
-          <h3 className="font-semibold">Order notes</h3>
+          <h3 className="text-[15px] font-semibold text-heading">Order notes</h3>
           <p className="mt-2 whitespace-pre-wrap [overflow-wrap:anywhere]">{order.notes || "None"}</p>
         </div>
       </div>
 
-      <section className="rounded-xl border border-line p-4" aria-label={`${name} payment`}>
-        <h3 className="font-semibold">Payment</h3>
+      <section className="min-w-0 rounded-[10px] border border-line bg-gray-50 p-4 sm:p-5" aria-label={`${name} payment`}>
+        <h3 className="text-[15px] font-semibold text-heading">Payment</h3>
         {payment ? (
           <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 [overflow-wrap:anywhere]">
             <Detail label="Received" value={`${usd(payment.amount_cents)} by ${methodLabel(payment.method)}`} />
@@ -427,10 +427,10 @@ function OrderDetails({
         )}
       </section>
 
-      <section className="rounded-xl border border-line p-4" aria-label={`${name} shipping`}>
-        <h3 className="font-semibold">Shipping</h3>
+      <section className="min-w-0 rounded-[10px] border border-line bg-gray-50 p-4 sm:p-5" aria-label={`${name} shipping`}>
+        <h3 className="text-[15px] font-semibold text-heading">Shipping</h3>
         {shipment ? (
-          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 [overflow-wrap:anywhere]">
             <Detail label="Ship date" value={formatDay(shipment.shipped_on)} />
             <Detail label="Carrier" value={carrierLabel(shipment.carrier)} />
             <Detail label="Tracking" value={shipment.tracking_numbers.join(", ") || "Not added yet"} />
@@ -524,7 +524,7 @@ function ConfirmButton({
   }
 
   const problem = error ? (
-    <p className="mt-2 text-red-800" role="alert">
+    <p className="mt-2 text-danger" role="alert">
       {error}
     </p>
   ) : null;
@@ -540,13 +540,13 @@ function ConfirmButton({
     );
   }
   return (
-    <div className="w-full rounded-lg border border-red-800/40 bg-red-50 p-3">
+    <div className="notice notice-error w-full">
       <p>{question}</p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        <button className="rounded-lg bg-red-800 px-3 py-2 text-white disabled:opacity-60" type="button" disabled={pending} onClick={run}>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button className="btn btn-danger btn-sm" type="button" disabled={pending} onClick={run}>
           {confirmLabel}
         </button>
-        <button className={`${button} bg-card`} type="button" disabled={pending} autoFocus onClick={() => setAsking(false)}>
+        <button className={button} type="button" disabled={pending} autoFocus onClick={() => setAsking(false)}>
           Keep as is
         </button>
       </div>

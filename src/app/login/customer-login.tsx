@@ -4,8 +4,7 @@ import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PASSWORD_MAX } from "@/lib/validate";
-
-const field = "rounded-lg border border-line bg-paper px-3 py-2";
+import { AuthCard } from "../ui";
 
 export function CustomerLogin() {
   const router = useRouter();
@@ -37,35 +36,34 @@ export function CustomerLogin() {
   }
 
   return (
-    <section className="mx-auto max-w-md rounded-2xl border border-line bg-card p-6">
-      <p className="text-sm text-muted">Customer account</p>
-      <h1 className="mt-1 text-2xl font-semibold">Log in</h1>
-      <p className="mt-3 text-muted">Use the email and password from your wholesale registration.</p>
-      <form className="mt-5 grid gap-3" method="post" onSubmit={onSubmit}>
-        <label className="grid gap-1 text-sm">
+    <AuthCard>
+      <h1 className="headline-sm">Log in</h1>
+      <p className="mt-3 text-muted">See your pricing and place orders.</p>
+      <form className="mt-7 grid gap-5" method="post" onSubmit={onSubmit}>
+        <label className="field">
           Email
-          <input className={field} name="email" type="email" autoComplete="username" maxLength={200} required />
+          <input className="input" name="email" type="email" autoComplete="username" maxLength={200} required />
         </label>
-        <label className="grid gap-1 text-sm">
+        <label className="field">
           Password
-          <input className={field} name="password" type="password" autoComplete="current-password" maxLength={PASSWORD_MAX} required />
+          <input className="input" name="password" type="password" autoComplete="current-password" maxLength={PASSWORD_MAX} required />
         </label>
         {error ? (
-          <p className="text-sm text-red-800" role="alert">
+          <p className="notice notice-error" role="alert">
             {error}
           </p>
         ) : null}
-        <button className="w-fit rounded-lg bg-accent px-4 py-2 text-accent-ink disabled:opacity-60" type="submit" disabled={pending}>
+        <button className="btn btn-block" type="submit" disabled={pending}>
           {pending ? "Logging in…" : "Log in"}
         </button>
       </form>
-      <p className="mt-5 text-sm text-muted">
-        New here?{" "}
-        <Link className="text-ink underline" href="/#register">
-          Register for access
+      <p className="mt-6 text-sm text-muted">
+        No account yet?{" "}
+        <Link className="text-link" href="/#register">
+          Apply for an account
         </Link>
       </p>
       <p className="mt-2 text-sm text-muted">Forgot your password? Ask your Orbitrex contact for a reset link.</p>
-    </section>
+    </AuthCard>
   );
 }

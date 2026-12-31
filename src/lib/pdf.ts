@@ -6,11 +6,11 @@ import type { PaymentMethods } from "./payment-methods";
 import type { Order, OrderLine } from "./types";
 import { formatInvoiceDate, formatMoney } from "./validate";
 
-const INK = rgb(0.11, 0.14, 0.13);
-const MUTED = rgb(0.36, 0.4, 0.37);
-const LINE = rgb(0.84, 0.82, 0.76);
-const BAND = rgb(0.96, 0.94, 0.9);
-const ACCENT = rgb(0.12, 0.3, 0.23);
+const INK = rgb(0.09, 0.1, 0.09);
+const MUTED = rgb(0.35, 0.39, 0.36);
+const LINE = rgb(0.8, 0.84, 0.81);
+const BAND = rgb(0.94, 0.98, 0.96);
+const ACCENT = rgb(0.1, 0.52, 0.26);
 
 const PAGE_WIDTH = 612;
 const PAGE_HEIGHT = 792;
