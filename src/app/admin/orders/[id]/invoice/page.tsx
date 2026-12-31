@@ -1,6 +1,5 @@
-import { headers } from "next/headers";
 import Link from "next/link";
-import { dataStage, isAdmin, viewerFromHeaders } from "@/lib/auth";
+import { adminFromPage } from "@/lib/admin-session";
 import { getOrder, orderTotalCents } from "@/lib/orders";
 import { getPaymentDetails } from "@/lib/payment";
 import { formatInvoiceDate, formatMoney, parseId } from "@/lib/validate";
@@ -12,8 +11,8 @@ function money(cents: number | null): string {
 }
 
 export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
-  const viewer = await viewerFromHeaders(await headers());
-  if (!viewer || !isAdmin(viewer)) {
+  const admin = await adminFromPage();
+  if (!admin) {
     return (
       <section className="rounded-2xl border border-line bg-card p-6">
         <h1 className="text-2xl font-semibold">Invoice</h1>
@@ -24,7 +23,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
 
   const { id: rawId } = await params;
   const id = parseId(rawId);
-  const stage = dataStage(viewer);
+  const stage = admin.stage;
   const order = id ? await getOrder(stage, id) : null;
   if (!order) {
     return (

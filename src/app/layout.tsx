@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import Link from "next/link";
-import { isAdmin, viewerFromHeaders } from "@/lib/auth";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,9 +14,6 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const viewer = await viewerFromHeaders(await headers());
-  const showAdmin = viewer ? isAdmin(viewer) : false;
-
   return (
     <html lang="en">
       <body className="min-h-screen antialiased">
@@ -38,11 +33,9 @@ export default async function RootLayout({
               <Link href="/#register" className="text-muted hover:text-ink">
                 Register
               </Link>
-              {showAdmin ? (
-                <Link href="/admin" className="text-muted hover:text-ink">
-                  Admin
-                </Link>
-              ) : null}
+              <Link href="/admin" className="text-muted hover:text-ink">
+                Admin
+              </Link>
             </nav>
           </div>
         </header>
