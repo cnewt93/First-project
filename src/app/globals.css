@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #f4f0e6;
+  --ink: #1c2421;
+  --muted: #5c675f;
+  --line: #d7d0c2;
+  --card: #fffdf8;
+  --accent: #1f4d3a;
+  --accent-ink: #f7f3ea;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-card: var(--card);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --font-sans: "Segoe UI", "Helvetica Neue", sans-serif;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+input,
+textarea,
+select,
+button {
+  font: inherit;
+}
