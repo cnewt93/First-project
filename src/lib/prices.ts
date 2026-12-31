@@ -1,5 +1,5 @@
 import { isAdmin, type SiteViewer } from "./auth";
-import { listProducts } from "./catalog";
+import { listVisibleProducts } from "./catalog";
 import { sql, transaction } from "./db";
 import type { Product } from "./types";
 
@@ -138,8 +138,10 @@ export async function savePrices(input: {
   });
 }
 
+// The catalog and order form. Hidden products are left out for the operator too, so the
+// catalog shows what customers see and nobody can order a hidden product.
 export async function listProductsForViewer(viewer: SiteViewer, stage: string): Promise<Product[]> {
-  const products = await listProducts(stage);
+  const products = await listVisibleProducts(stage);
   if (isAdmin(viewer)) return products;
   const overrides = await listCustomerPrices(stage, viewer.sub);
   if (overrides.size === 0) return products;

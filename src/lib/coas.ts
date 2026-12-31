@@ -91,19 +91,21 @@ export async function listCoasForAdmin(stage: string): Promise<AdminCoa[]> {
 
 /**
  * The certificates one catalog viewer may open, by product, newest first. Pass null for
- * the operator, who sees all of them. Anyone else must hold an approved account.
+ * the operator, who sees all of them. Anyone else must hold an approved account, and sees
+ * none for a hidden product.
  */
 export async function listCoasForViewer(stage: string, viewerSub: string | null): Promise<Record<number, CatalogCoa[]>> {
   const rows = await sql<CoaRow>(
     `select c.public_id, c.product_id, c.coa_date, c.lot, c.laboratory
      from product_coas c
+     join products p on p.id = c.product_id
      where c.app_stage = $1
-       and ($2::text is null or exists (
+       and ($2::text is null or (not p.hidden and exists (
          select 1 from access_accounts a
          where a.app_stage = c.app_stage and a.viewer_sub = $2 and a.status = 'approved'
            and (c.visibility = 'all'
                 or exists (select 1 from product_coa_viewers v where v.coa_id = c.id and v.account_id = a.id))
-       ))
+       )))
      order by c.product_id, c.coa_date desc, c.id desc`,
     [stage, viewerSub],
   );
@@ -130,13 +132,14 @@ export async function coaFileForViewer(
     `select c.file_name, f.content
      from product_coas c
      join product_coa_files f on f.coa_id = c.id
+     join products p on p.id = c.product_id
      where c.public_id = $1 and c.app_stage = $2
-       and ($3::text is null or exists (
+       and ($3::text is null or (not p.hidden and exists (
          select 1 from access_accounts a
          where a.app_stage = c.app_stage and a.viewer_sub = $3 and a.status = 'approved'
            and (c.visibility = 'all'
                 or exists (select 1 from product_coa_viewers v where v.coa_id = c.id and v.account_id = a.id))
-       ))`,
+       )))`,
     [publicId, stage, viewerSub],
   );
   return rows[0] ? { fileName: rows[0].file_name, content: rows[0].content } : null;

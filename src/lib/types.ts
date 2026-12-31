@@ -15,6 +15,8 @@ export type Product = {
   unit: string | null;
   description: string | null;
   price_cents: number | null;
+  // Hidden products stay in admin but are left out of every customer view and order.
+  hidden: boolean;
   tests: ProductTest[];
 };
 
