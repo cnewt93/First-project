@@ -5,7 +5,7 @@ import { isAdmin, viewerFromHeaders } from "@/lib/auth";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Wholesale orders",
+  title: "Orbitrex wholesale orders",
   description: "Shared wholesale catalog, order form, and admin desk.",
 };
 
@@ -24,8 +24,9 @@ export default async function RootLayout({
       <body className="min-h-screen antialiased">
         <header className="border-b border-line bg-card">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-4">
-            <Link href="/" className="text-lg font-semibold tracking-tight">
-              Wholesale orders
+            <Link href="/" className="flex items-center gap-3">
+              <img src="/orbitrex-peptides.png" alt="Orbitrex Peptides" className="h-10 w-auto" />
+              <span className="hidden text-sm font-semibold tracking-tight sm:inline">Wholesale orders</span>
             </Link>
             <nav className="flex gap-4 text-sm">
               <Link href="/" className="text-muted hover:text-ink">

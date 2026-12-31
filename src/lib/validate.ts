@@ -60,3 +60,17 @@ export function formatMoney(cents: number | null): string {
   if (cents === null) return "";
   return (cents / 100).toFixed(2);
 }
+
+export function formatInvoiceDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  const formatted = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "America/Chicago",
+  }).format(date);
+  return `${formatted} CT`;
+}

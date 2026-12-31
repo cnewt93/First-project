@@ -33,3 +33,14 @@ select,
 button {
   font: inherit;
 }
+
+@media print {
+  header {
+    display: none;
+  }
+
+  main {
+    max-width: none;
+    padding: 0;
+  }
+}
