@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb } from "pdf-lib";
+import { shipToLines } from "./address-format";
 import { orderTotalCents } from "./orders";
 import type { PaymentMethods } from "./payment-methods";
 import type { Order, OrderLine } from "./types";
@@ -103,6 +104,7 @@ function drawRight(
 }
 
 async function writeLines(order: Order, title: string, extra: string[]): Promise<Uint8Array> {
+  const shipTo = order.ship_to ?? null;
   const pdf = await PDFDocument.create();
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -114,7 +116,7 @@ async function writeLines(order: Order, title: string, extra: string[]): Promise
       page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
       y = 740;
     }
-    page.drawText(text.slice(0, 110), {
+    page.drawText(printable(text.slice(0, 110), useBold ? bold : font), {
       x: MARGIN,
       y,
       size,
@@ -131,6 +133,15 @@ async function writeLines(order: Order, title: string, extra: string[]): Promise
   if (order.contact_email) draw(`Email: ${order.contact_email}`, 11);
   if (order.contact_phone) draw(`Phone: ${order.contact_phone}`, 11);
   draw(`Submitted: ${order.created_at}`, 11);
+  if (shipTo) {
+    draw("Ship to:", 11, true);
+    for (const text of shipToLines(shipTo).flatMap((value) => wrapText(value, font, 11, CONTENT_RIGHT - MARGIN - 20))) {
+      draw(`    ${text}`, 11);
+    }
+    if (shipTo.delivery_notes) {
+      for (const text of wrapText(`Delivery notes: ${shipTo.delivery_notes}`, font, 11, CONTENT_RIGHT - MARGIN)) draw(text, 11);
+    }
+  }
   if (order.notes) draw(`Notes: ${order.notes}`, 11);
   y -= 8;
   for (const line of extra) draw(line, 11);
@@ -241,6 +252,7 @@ function cryptoStrips(crypto: PaymentMethods["crypto"], width: number, { font, b
 }
 
 export async function invoicePdf(order: Order, paymentMethods: PaymentMethods): Promise<Uint8Array> {
+  const shipTo = order.ship_to ?? null;
   const pdf = await PDFDocument.create();
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -322,15 +334,22 @@ export async function invoicePdf(order: Order, paymentMethods: PaymentMethods): 
   page.drawText(`Items ordered: ${itemCount}`, { x: 340, y, size: 11, font, color: INK });
   page.drawText(`Lines: ${order.lines.length}`, { x: 340, y: y - 15, size: 11, font, color: INK });
   const billToWidth = 340 - MARGIN - 20;
-  const billTo = [
+  const billTo: { text: string; size: number; font: PDFFont; color?: typeof INK }[] = [
     ...wrapText(order.company, bold, 12, billToWidth).map((text) => ({ text, size: 12, font: bold })),
     ...[order.contact_name, order.contact_email, order.contact_phone]
       .filter((value): value is string => Boolean(value))
       .flatMap((value) => wrapText(value, font, 11, billToWidth))
       .map((text) => ({ text, size: 11, font })),
   ];
+  if (shipTo) {
+    billTo.push({ text: "", size: 11, font }, { text: "SHIP TO", size: 9, font: bold, color: MUTED });
+    billTo.push(...shipToLines(shipTo).flatMap((value) => wrapText(value, font, 11, billToWidth)).map((text) => ({ text, size: 11, font })));
+    if (shipTo.delivery_notes) {
+      billTo.push(...wrapText(`Delivery notes: ${shipTo.delivery_notes}`, font, 9.5, billToWidth).map((text) => ({ text, size: 9.5, font })));
+    }
+  }
   for (const entry of billTo) {
-    page.drawText(entry.text, { x: MARGIN, y, size: entry.size, font: entry.font, color: INK });
+    page.drawText(entry.text, { x: MARGIN, y, size: entry.size, font: entry.font, color: entry.color ?? INK });
     y -= 15;
   }
   y -= 12;

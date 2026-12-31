@@ -28,6 +28,8 @@ export type OrderLine = {
   unit_price_cents: number | null;
 };
 
+import type { ShipTo } from "./address-format";
+
 export type PaymentMethodId = "wire" | "usdc" | "usdt" | "btc" | "other";
 export type CarrierId = "usps" | "ups" | "fedex" | "dhl" | "other";
 
@@ -58,6 +60,9 @@ export type Order = {
   lines: OrderLine[];
   payment: OrderPayment | null;
   shipment: OrderShipment | null;
+  // The address copied onto the order when it was placed. Null for orders placed
+  // without one, including every order from before saved addresses.
+  ship_to: ShipTo | null;
 };
 
 export type Customer = {

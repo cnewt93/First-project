@@ -75,6 +75,11 @@ export async function throttleRegistration(email: string, headerList: Headers): 
   ]);
 }
 
+// Profile and address changes: generous for a person, but a script cannot churn rows.
+export async function throttleAccountChange(viewerSub: string): Promise<Response | null> {
+  return take([{ scope: "account-change", key: viewerSub, max: 120, seconds: QUARTER_HOUR }]);
+}
+
 export async function throttlePasswordReset(headerList: Headers): Promise<Response | null> {
   return take([{ scope: "reset-address", key: clientAddress(headerList), max: 30, seconds: QUARTER_HOUR }]);
 }

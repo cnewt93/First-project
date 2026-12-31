@@ -9,6 +9,7 @@ export type ReviewOrder = {
   contactEmail: string | null;
   contactPhone: string | null;
   notes: string | null;
+  shipTo: string[];
   lines: { quantity: number; name: string | null; sku: string | null; unitPriceCents: number | null }[];
 };
 
@@ -50,6 +51,7 @@ export async function sendOrderReviewEmail(order: ReviewOrder): Promise<MailResu
     order.contactEmail ? `Email: ${order.contactEmail}` : "",
     order.contactPhone ? `Phone: ${order.contactPhone}` : "",
     order.notes ? `Notes: ${order.notes}` : "",
+    order.shipTo.length > 0 ? `\nShip to:\n${order.shipTo.join("\n")}` : "",
     ``,
     `Items:`,
     lines || "No line items.",

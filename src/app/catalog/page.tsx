@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { getAccessAccount, viewerCanUseCatalog } from "@/lib/access";
+import { listAddresses } from "@/lib/addresses";
 import { dataStage } from "@/lib/auth";
 import { siteViewerForPage } from "@/lib/customer-session";
 import { listProductsForViewer } from "@/lib/prices";
@@ -52,9 +53,10 @@ export default async function CatalogPage() {
   }
 
   const stage = dataStage(viewer);
-  const [products, account] = await Promise.all([
+  const [products, account, addresses] = await Promise.all([
     listProductsForViewer(viewer, stage),
     getAccessAccount(stage, viewer.sub),
+    viewer.kind === "customer" ? listAddresses(stage, viewer.sub) : null,
   ]);
   return (
     <>
@@ -64,6 +66,7 @@ export default async function CatalogPage() {
         viewerName={viewer.name}
         simulated={viewer.simulated}
         account={account}
+        addresses={addresses}
       />
     </>
   );

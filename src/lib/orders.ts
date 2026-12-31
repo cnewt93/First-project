@@ -1,3 +1,4 @@
+import type { ShipTo } from "./address-format";
 import { sql } from "./db";
 import type { CarrierId, Order, OrderLine, OrderPayment, OrderShipment, PaymentMethodId } from "./types";
 
@@ -21,16 +22,20 @@ type OrderRow = {
   carrier: CarrierId | null;
   shipped_on: string;
   tracking_numbers: string[];
-};
+} & { [K in keyof ShipTo as `ship_${K}`]: ShipTo[K] | null };
 
 // Dates are read as text: as Date objects they would shift with the server's time zone.
 const ORDER_SELECT = `
   select o.id, o.company, o.contact_name, o.contact_email, o.contact_phone, o.notes, o.status, o.created_at,
     p.method as payment_method, to_char(p.paid_on, 'YYYY-MM-DD') as paid_on, p.amount_cents, p.due_cents, p.reference,
-    s.carrier, to_char(s.shipped_on, 'YYYY-MM-DD') as shipped_on, s.tracking_numbers
+    s.carrier, to_char(s.shipped_on, 'YYYY-MM-DD') as shipped_on, s.tracking_numbers,
+    t.label as ship_label, t.recipient as ship_recipient, t.company as ship_company, t.line1 as ship_line1,
+    t.line2 as ship_line2, t.city as ship_city, t.region as ship_region, t.postal_code as ship_postal_code,
+    t.country as ship_country, t.phone as ship_phone, t.delivery_notes as ship_delivery_notes
   from orders o
   left join order_payments p on p.order_id = o.id
-  left join order_shipments s on s.order_id = o.id`;
+  left join order_shipments s on s.order_id = o.id
+  left join order_ship_to t on t.order_id = o.id`;
 
 type LineRow = {
   id: string | number;
@@ -92,7 +97,33 @@ function mapOrder(order: OrderRow, lines: OrderLine[]): Order {
     shipment: order.carrier
       ? { carrier: order.carrier, shipped_on: order.shipped_on, tracking_numbers: order.tracking_numbers }
       : null,
+    ship_to: order.ship_recipient
+      ? {
+          label: order.ship_label,
+          recipient: order.ship_recipient,
+          company: order.ship_company,
+          line1: order.ship_line1 ?? "",
+          line2: order.ship_line2,
+          city: order.ship_city ?? "",
+          region: order.ship_region,
+          postal_code: order.ship_postal_code,
+          country: order.ship_country ?? "",
+          phone: order.ship_phone,
+          delivery_notes: order.ship_delivery_notes,
+        }
+      : null,
   };
+}
+
+function groupLines(lines: LineRow[]): Map<number, OrderLine[]> {
+  const linesByOrder = new Map<number, OrderLine[]>();
+  for (const line of lines) {
+    const orderId = Number(line.order_id);
+    const list = linesByOrder.get(orderId) ?? [];
+    list.push(mapLine(line));
+    linesByOrder.set(orderId, list);
+  }
+  return linesByOrder;
 }
 
 // Every order, not a recent page: the desk's counts and dollars owed must include old
@@ -113,13 +144,28 @@ export async function listOrders(stage: string): Promise<Order[]> {
      order by l.id asc`,
     [stage],
   );
-  const linesByOrder = new Map<number, OrderLine[]>();
-  for (const line of lines) {
-    const orderId = Number(line.order_id);
-    const list = linesByOrder.get(orderId) ?? [];
-    list.push(mapLine(line));
-    linesByOrder.set(orderId, list);
-  }
+  const linesByOrder = groupLines(lines);
+  return orders.map((order) => mapOrder(order, linesByOrder.get(Number(order.id)) ?? []));
+}
+
+// One customer's newest orders, for their order history.
+export async function listOrdersSubmittedBy(stage: string, viewerSub: string, limit: number): Promise<Order[]> {
+  const orders = await sql<OrderRow>(
+    `${ORDER_SELECT}
+     where o.app_stage = $1 and o.submitted_by = $2
+     order by o.created_at desc, o.id desc
+     limit $3`,
+    [stage, viewerSub, limit],
+  );
+  if (orders.length === 0) return [];
+  const lines = await sql<LineRow>(
+    `select id, order_id, product_id, product_name, sku, unit, quantity, unit_price_cents
+     from order_lines
+     where order_id = any($1::bigint[])
+     order by id asc`,
+    [orders.map((order) => Number(order.id))],
+  );
+  const linesByOrder = groupLines(lines);
   return orders.map((order) => mapOrder(order, linesByOrder.get(Number(order.id)) ?? []));
 }
 

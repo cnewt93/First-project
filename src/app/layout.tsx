@@ -35,7 +35,13 @@ export default async function RootLayout({
             <>
               <AccountLink href="/admin">Admin</AccountLink>
               {loggedIn ? (
-                <CustomerLogout className="account-link account-link-main" />
+                <>
+                  <AccountLink href="/account" main>
+                    <Icon name="account" />
+                    Account
+                  </AccountLink>
+                  <CustomerLogout className="account-link" />
+                </>
               ) : (
                 <AccountLink href="/login" main>
                   <Icon name="account" />
