@@ -514,6 +514,11 @@ function MatchNames({
         Products are matched by name and SKU, and customers by company and contact name. Add any other name a COA uses,
         such as a supplier&apos;s code for a product or a shortened company name.
       </p>
+      <p className="mt-2 text-sm text-muted">
+        Built in: Retatrutide, 3G-RT and ORB-R (in any spacing, case or hyphenation) all name the ORB-R line, and the
+        COA&apos;s strength in mg picks the product, so &quot;3G-RT 36mg&quot; files to R40. A COA with no strength, or
+        a strength the catalog lacks, waits here.
+      </p>
       <form
         className="mt-3 grid gap-3 sm:grid-cols-[140px_1fr_1fr_auto]"
         onSubmit={async (event) => {
