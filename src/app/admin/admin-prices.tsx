@@ -444,19 +444,19 @@ function PriceTable({
             const noteId = `price-note-${product.id}`;
             const custom = account !== null && row.price !== null && row.price !== "invalid";
             const sees = row.price === "invalid" ? null : (row.price ?? product.price_cents);
-            // Row buttons stay out of the tab order so Tab goes down the prices. Typing does the same work,
-            // and Hide/Show is also in Products.
+            // Both buttons stay out of the tab order so Tab goes down the prices. Typing does the same work.
             const canReset = account !== null && row.saved !== null && row.text.trim() !== "";
             const canUndo = row.dirty && !row.conflict;
-            const tint = row.dirty ? "bg-[#fffaed]" : product.hidden ? "bg-gray-50" : "";
+            const tint = row.dirty ? "bg-[#fffaed]" : "";
             const divider = note ? "" : "border-b border-line/70";
             const muted = hiddenTone(product);
+            const shade = product.hidden && !row.dirty ? "bg-gray-50" : "";
             return (
               <Fragment key={product.id}>
                 <tr
                   data-product={product.sku ?? product.id}
                   data-hidden={product.hidden || undefined}
-                  className={`grid grid-cols-2 gap-x-3 sm:grid-cols-4 gap-y-2 px-2 py-3 lg:table-row ${tint} ${divider}`}
+                  className={`grid grid-cols-2 gap-x-3 sm:grid-cols-4 gap-y-2 px-2 py-3 lg:table-row ${tint} ${shade} ${divider}`}
                 >
                   <td className="col-span-2 lg:py-1.5 lg:pl-2 lg:pr-3">
                     <span className={`mr-2 font-semibold text-heading ${muted}`}>{name}</span>
@@ -548,7 +548,7 @@ function PriceTable({
                   </td>
                 </tr>
                 {note ? (
-                  <tr className={`block border-b border-line/70 px-2 pb-3 lg:table-row ${tint}`}>
+                  <tr className={`block border-b border-line/70 px-2 pb-3 lg:table-row ${tint} ${shade}`}>
                     <td className="block lg:table-cell lg:pb-2 lg:pl-2" colSpan={columns}>
                       <span id={noteId} className={note.tone === "error" ? "text-danger" : "text-muted"}>
                         {note.text}
