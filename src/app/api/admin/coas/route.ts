@@ -1,5 +1,7 @@
 import { dataStage, noStore, requireAdmin } from "@/lib/auth";
 import { COA_MAX_BYTES } from "@/lib/coa-format";
+import { sql } from "@/lib/db";
+import { sha256 } from "@/lib/coa-inbox";
 import { coaWriteError, createCoa, isPdf, parseCoaDetails } from "@/lib/coas";
 import { parseId } from "@/lib/validate";
 
@@ -80,5 +82,7 @@ export async function POST(request: Request) {
     const { error, status } = coaWriteError(result);
     return fail(error, status);
   }
+  // The fingerprint lets the inbox recognise this PDF if it is dropped again later.
+  await sql("update product_coas set sha256 = $2 where public_id = $1", [result.id, sha256(content)]);
   return Response.json({ id: result.id }, { status: 201, headers: noStore });
 }

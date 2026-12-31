@@ -6,6 +6,7 @@ import type { AccessAccount } from "@/lib/access";
 import type { Batch, Customer, Order, Product, ProductTest } from "@/lib/types";
 import { formatMoney } from "@/lib/validate";
 import type { AdminCoa } from "@/lib/coa-format";
+import type { AliasLists, InboxItem } from "@/lib/coa-inbox";
 import type { PaymentSettings } from "@/lib/payment-methods";
 import { AdminAccess } from "./admin-access";
 import { AdminOrders } from "./admin-orders";
@@ -68,6 +69,8 @@ export function AdminDesk({
   accounts,
   customPrices,
   coas,
+  inbox,
+  aliases,
   payment,
   viewerName,
   simulated,
@@ -79,6 +82,8 @@ export function AdminDesk({
   accounts: AccessAccount[];
   customPrices: CustomPrice[];
   coas: AdminCoa[];
+  inbox: InboxItem[];
+  aliases: AliasLists;
   payment: PaymentSettings;
   viewerName: string;
   simulated: boolean;
@@ -381,7 +386,9 @@ export function AdminDesk({
         <AdminAccess accounts={accounts} send={send} setMessage={setMessage} onSetPrices={openPrices} />
       ) : null}
 
-      {tab === "coas" ? <AdminCoas products={products} accounts={accounts} coas={coas} /> : null}
+      {tab === "coas" ? (
+        <AdminCoas products={products} accounts={accounts} coas={coas} inbox={inbox} aliases={aliases} />
+      ) : null}
 
       {tab === "prices" ? (
         <AdminPrices products={products} accounts={accounts} customPrices={customPrices} onSelect={openPrices} leaveRef={leavePrices} />

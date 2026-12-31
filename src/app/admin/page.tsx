@@ -2,6 +2,7 @@ import { adminFromPage } from "@/lib/admin-session";
 import { listBatches } from "@/lib/batches";
 import { listProducts } from "@/lib/catalog";
 import { listAccessAccounts } from "@/lib/access";
+import { listAliases, listInbox } from "@/lib/coa-inbox";
 import { listCoasForAdmin } from "@/lib/coas";
 import { listCustomers } from "@/lib/customers";
 import { listOrders } from "@/lib/orders";
@@ -26,7 +27,7 @@ export default async function AdminPage() {
     );
   }
 
-  const [products, orders, customers, payment, accounts, customPrices, coas, batches] = await Promise.all([
+  const [products, orders, customers, payment, accounts, customPrices, coas, batches, inbox, aliases] = await Promise.all([
     listProducts(admin.stage),
     listOrders(admin.stage),
     listCustomers(admin.stage),
@@ -35,6 +36,8 @@ export default async function AdminPage() {
     listAllCustomerPrices(admin.stage),
     listCoasForAdmin(admin.stage),
     listBatches(admin.stage),
+    listInbox(admin.stage),
+    listAliases(admin.stage),
   ]);
   return (
     <>
@@ -47,6 +50,8 @@ export default async function AdminPage() {
         accounts={accounts}
         customPrices={customPrices}
         coas={coas}
+        inbox={inbox}
+        aliases={aliases}
         payment={payment}
         viewerName={admin.name}
         simulated={admin.simulated}

@@ -13,7 +13,9 @@ import {
   type AdminCoa,
   type CoaVisibility,
 } from "@/lib/coa-format";
+import type { AliasLists, InboxItem } from "@/lib/coa-inbox";
 import type { Product } from "@/lib/types";
+import { AdminCoaInbox } from "./admin-coa-inbox";
 import { listCustomers } from "./admin-prices";
 import { CustomerPicker, type CustomerOption } from "./customer-picker";
 
@@ -549,10 +551,14 @@ export function AdminCoas({
   products,
   accounts,
   coas,
+  inbox,
+  aliases,
 }: {
   products: Product[];
   accounts: AccessAccount[];
   coas: AdminCoa[];
+  inbox: InboxItem[];
+  aliases: AliasLists;
 }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
@@ -674,10 +680,13 @@ export function AdminCoas({
     <section className="desk-panel">
       <h2 className="card-title">Certificates of analysis</h2>
       <p className="mt-2 max-w-2xl text-sm text-muted">
-        Drag COA PDFs onto a product, or choose them. Give each one its COA date and decide who sees it: all approved
-        customers, or only the customers you pick. Customers see the COA on that product in the catalog, labelled with its
-        date.
+        Drop a batch of COA PDFs, or a folder of them, into the inbox and the site reads each one and files it on its
+        product for its customer. You can also drag COA PDFs onto a product below, give each one its COA date and decide
+        who sees it. Customers see the COAs shown to them on that product in the catalog and in their account&apos;s COA
+        library.
       </p>
+      <AdminCoaInbox products={products} accounts={accounts} initialItems={inbox} initialAliases={aliases} />
+      <h3 className="mt-8 text-sm font-semibold text-heading">COAs by product</h3>
       {notice ? (
         <p className={`desk-notice notice ${notice.tone === "error" ? "notice-error" : "notice-success"}`} role="status">
           {notice.text}

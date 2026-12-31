@@ -25,6 +25,10 @@ Wholesale catalog and order desk. Products, SKUs, and prices come from the catal
 - Admin, then COAs: drag PDFs onto a product (or choose them), give each a COA date, an optional lot and laboratory, and show it to all approved customers or to chosen ones.
 - Approved customers see the COAs shown to them on each catalog row, labelled "COA · <date>", and open the PDF in a new tab from `/api/coas/<id>`, which checks access on every request.
 - Files are stored in Postgres (`product_coa_files`), apart from their details (`product_coas`), so lists never read them. Each file is a PDF of at most 10 MB, checked by its `%PDF-` header, and a product holds at most 50.
+- COA inbox (top of the COAs tab): drop many PDFs, or a whole folder. The site reads each PDF's text, file name and folder, and matches the product (by name, SKU or a match name) and the customer (by company, contact name or a match name). When the product, the customer and the COA date are all certain, the COA is filed and shown only to that customer. Otherwise it waits in the inbox with the reasons and the site's best guesses, and the operator picks the product, customer and date. The same PDF is never filed twice.
+- Match names: other names a COA may use for a product or a customer. After adding one, "Read waiting COAs again" re-checks the inbox.
+- Customers see a "COA on file" mark on catalog rows they have certificates for, can filter to those products, and find every certificate shared with them in the COA library on their account page.
+- Direct Dropbox sync is planned; for now, download the Dropbox folder and drop it into the inbox.
 
 ## What is left to fill in
 
