@@ -39,3 +39,12 @@ export type Order = {
   created_at: string;
   lines: OrderLine[];
 };
+
+export type Customer = {
+  id: number;
+  company: string;
+  contact_name: string;
+  contact_email: string | null;
+  contact_phone: string | null;
+  updated_at: string;
+};

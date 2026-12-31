@@ -1,6 +1,8 @@
 import { dataStage, noStore, requirePerson } from "@/lib/auth";
 import { listProducts } from "@/lib/catalog";
+import { saveCustomer } from "@/lib/customers";
 import { sql } from "@/lib/db";
+import { getPaymentDetails } from "@/lib/payment";
 import { optionalEmail, optionalText, parseQuantity, requiredText } from "@/lib/validate";
 
 export const dynamic = "force-dynamic";
@@ -64,5 +66,15 @@ export async function POST(request: Request) {
     );
   }
 
-  return Response.json({ id: orderId }, { status: 201, headers: noStore });
+  await saveCustomer({
+    stage,
+    viewerSub: viewer.sub,
+    company,
+    contactName,
+    contactEmail,
+    contactPhone,
+  });
+
+  const paymentDetails = await getPaymentDetails(stage);
+  return Response.json({ id: orderId, paymentDetails }, { status: 201, headers: noStore });
 }

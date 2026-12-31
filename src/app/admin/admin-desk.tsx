@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Order, Product, ProductTest } from "@/lib/types";
+import type { Customer, Order, Product, ProductTest } from "@/lib/types";
 import { formatMoney } from "@/lib/validate";
+
+type AdminTab = "products" | "orders" | "customers";
 
 type ProductDraft = {
   name: string;
@@ -48,15 +50,21 @@ function draftFromTest(test: ProductTest): TestDraft {
 export function AdminDesk({
   products,
   orders,
+  customers,
+  paymentDetails,
   viewerName,
   simulated,
 }: {
   products: Product[];
   orders: Order[];
+  customers: Customer[];
+  paymentDetails: string;
   viewerName: string;
   simulated: boolean;
 }) {
   const router = useRouter();
+  const [tab, setTab] = useState<AdminTab>("products");
+  const [paymentDraft, setPaymentDraft] = useState(paymentDetails);
   const [productDraft, setProductDraft] = useState<ProductDraft>(emptyProduct);
   const [editingProductId, setEditingProductId] = useState<number | null>(null);
   const [testDrafts, setTestDrafts] = useState<Record<number, TestDraft>>({});
@@ -104,14 +112,38 @@ export function AdminDesk({
     setMessage(editingTestId ? "Test updated." : "Test added.");
   }
 
+  async function savePayment(event: FormEvent) {
+    event.preventDefault();
+    const ok = await send("/api/admin/payment", "PUT", { paymentDetails: paymentDraft });
+    if (ok) setMessage("Payment details saved. They are shared when a customer places an order.");
+  }
+
   return (
     <div className="space-y-8">
       <section>
-        <p className="text-sm text-muted">Operator desk</p>
+        <p className="text-sm text-muted">Locked operator desk</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight">Admin</h1>
         <p className="mt-2 max-w-2xl text-muted">
-          Add or edit products, prices, and tests. Review orders, generate an invoice, and export a PDF fulfillment form.
+          This page is locked to the wholesale operator. Add or edit products, prices, and tests. Review orders, generate an invoice, and export a PDF fulfillment form.
         </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {(
+            [
+              ["products", "Products"],
+              ["orders", "Orders"],
+              ["customers", "Registered customers"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              className={`rounded-lg px-3 py-2 text-sm ${tab === id ? "bg-accent text-accent-ink" : "border border-line"}`}
+              type="button"
+              onClick={() => setTab(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         {viewerName ? (
           <p className="mt-3 text-sm text-muted">
             Viewing as {viewerName}
@@ -122,6 +154,7 @@ export function AdminDesk({
         {message ? <p className="mt-3 text-sm text-accent">{message}</p> : null}
       </section>
 
+      {tab === "products" ? (
       <section className="rounded-2xl border border-line bg-card p-5">
         <h2 className="text-xl font-semibold">Products and prices</h2>
         <p className="mt-2 text-sm text-muted">Edit a listed product, or add another with empty fields. Tests stay empty until they are added.</p>
@@ -258,9 +291,25 @@ export function AdminDesk({
           </ul>
         )}
       </section>
+      ) : null}
 
+      {tab === "orders" ? (
       <section className="rounded-2xl border border-line bg-card p-5">
         <h2 className="text-xl font-semibold">Orders</h2>
+        <form className="mt-4 grid gap-2" onSubmit={savePayment}>
+          <label className="grid gap-1 text-sm">
+            Payment details to share when a customer places an order
+            <textarea
+              className="min-h-24 rounded-lg border border-line bg-paper px-3 py-2"
+              value={paymentDraft}
+              onChange={(event) => setPaymentDraft(event.target.value)}
+              maxLength={4000}
+            />
+          </label>
+          <button className="w-fit rounded-lg bg-accent px-4 py-2 text-accent-ink" type="submit">
+            Save payment details
+          </button>
+        </form>
         {orders.length === 0 ? (
           <div className="mt-3 space-y-2 text-muted">
             <p>No orders yet.</p>
@@ -298,6 +347,29 @@ export function AdminDesk({
           </ul>
         )}
       </section>
+      ) : null}
+
+      {tab === "customers" ? (
+        <section className="rounded-2xl border border-line bg-card p-5">
+          <h2 className="text-xl font-semibold">Registered customers</h2>
+          {customers.length === 0 ? (
+            <p className="mt-3 text-muted">No registered customers yet. A customer is added when an order is placed.</p>
+          ) : (
+            <ul className="mt-4 space-y-3">
+              {customers.map((customer) => (
+                <li key={customer.id} className="rounded-xl border border-line p-4">
+                  <p className="font-medium">{customer.company}</p>
+                  <p className="text-sm text-muted">
+                    {customer.contact_name}
+                    {customer.contact_email ? ` · ${customer.contact_email}` : ""}
+                    {customer.contact_phone ? ` · ${customer.contact_phone}` : ""}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }

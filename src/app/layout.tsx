@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
+import { isAdmin, viewerFromHeaders } from "@/lib/auth";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -7,11 +9,16 @@ export const metadata: Metadata = {
   description: "Shared wholesale catalog, order form, and admin desk.",
 };
 
-export default function RootLayout({
+export const dynamic = "force-dynamic";
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const viewer = await viewerFromHeaders(await headers());
+  const showAdmin = viewer ? isAdmin(viewer) : false;
+
   return (
     <html lang="en">
       <body className="min-h-screen antialiased">
@@ -24,9 +31,11 @@ export default function RootLayout({
               <Link href="/" className="text-muted hover:text-ink">
                 Catalog
               </Link>
-              <Link href="/admin" className="text-muted hover:text-ink">
-                Admin
-              </Link>
+              {showAdmin ? (
+                <Link href="/admin" className="text-muted hover:text-ink">
+                  Admin
+                </Link>
+              ) : null}
             </nav>
           </div>
         </header>
