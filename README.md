@@ -19,6 +19,12 @@ Wholesale catalog and order desk. Products, SKUs, and prices come from the catal
 - For a forgotten password, the operator creates a reset link in Admin, then Access. It works once and expires after 24 hours.
 - Registration and order emails need `GMAIL_USER` and `GMAIL_APP_PASSWORD`. Without them nothing is sent, and the registration still appears in Admin.
 
+## Certificates of analysis
+
+- Admin, then COAs: drag PDFs onto a product (or choose them), give each a COA date, an optional lot and laboratory, and show it to all approved customers or to chosen ones.
+- Approved customers see the COAs shown to them on each catalog row, labelled "COA · <date>", and open the PDF in a new tab from `/api/coas/<id>`, which checks access on every request.
+- Files are stored in Postgres (`product_coa_files`), apart from their details (`product_coas`), so lists never read them. Each file is a PDF of at most 10 MB, checked by its `%PDF-` header, and a product holds at most 50.
+
 ## What is left to fill in
 
 - Test records

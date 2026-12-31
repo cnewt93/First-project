@@ -35,9 +35,10 @@ type Queued = Details & {
   error: string;
 };
 
-const input = "rounded-lg border border-line bg-paper px-3 py-2";
-const smallButton = "rounded-lg border border-line px-3 py-1 text-sm disabled:opacity-50";
-const primaryButton = "rounded-lg bg-accent px-3 py-1.5 text-sm text-accent-ink disabled:opacity-50";
+const input = "input input-sm";
+const smallButton = "btn btn-quiet btn-sm";
+const primaryButton = "btn btn-sm";
+const radio = "size-4 accent-green-600";
 
 let queueSerial = 0;
 
@@ -112,15 +113,16 @@ function VisibilityField({
   const name = useId();
   const remaining = options.filter((option) => option.id !== null && !accountIds.includes(option.id));
   return (
-    <fieldset className="grid gap-2 text-sm sm:col-span-3">
-      <legend className="mb-1">Who can see it</legend>
-      <div className="flex flex-wrap gap-x-5 gap-y-1">
+    <fieldset className="field gap-2 sm:col-span-3">
+      <legend className="mb-1.5">Who can see it</legend>
+      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-normal text-ink">
         <label className="flex items-center gap-2">
-          <input type="radio" name={name} checked={value === "all"} onChange={() => onChange("all", accountIds)} />
+          <input className={radio} type="radio" name={name} checked={value === "all"} onChange={() => onChange("all", accountIds)} />
           All approved customers
         </label>
         <label className="flex items-center gap-2">
           <input
+            className={radio}
             type="radio"
             name={name}
             checked={value === "selected"}
@@ -130,15 +132,15 @@ function VisibilityField({
         </label>
       </div>
       {value === "selected" ? (
-        <div className="grid gap-2">
+        <div className="grid gap-2 font-normal">
           {accountIds.length > 0 ? (
             <ul className="flex flex-wrap gap-2" aria-label="Chosen customers">
               {accountIds.map((id) => (
-                <li key={id} className="flex items-center gap-1 rounded-full border border-line bg-paper py-1 pl-3 pr-1">
+                <li key={id} className="flex items-center gap-1 rounded-full border border-green-200 bg-green-50 py-1 pl-3 pr-1 text-sm text-green-800">
                   <span>{accountLabel(accountsById.get(id), id)}</span>
                   <button
                     type="button"
-                    className="rounded-full px-2 text-muted hover:text-ink"
+                    className="grid size-6 place-items-center rounded-full text-green-700 hover:bg-green-100"
                     aria-label={`Remove ${accountLabel(accountsById.get(id), id)}`}
                     onClick={() => onChange("selected", accountIds.filter((other) => other !== id))}
                   >
@@ -148,10 +150,10 @@ function VisibilityField({
               ))}
             </ul>
           ) : (
-            <p className="text-muted">No customers chosen yet.</p>
+            <p className="text-sm text-muted">No customers chosen yet.</p>
           )}
           {options.length === 0 ? (
-            <p className="text-muted">There are no approved customers yet. Approve one in Access first.</p>
+            <p className="text-sm text-muted">There are no approved customers yet. Approve one in Access first.</p>
           ) : (
             <CustomerPicker
               options={remaining}
@@ -181,8 +183,8 @@ function DetailFields({
   disabled?: boolean;
 }) {
   return (
-    <fieldset className="grid gap-3 sm:grid-cols-3" disabled={disabled}>
-      <label className="grid gap-1 text-sm">
+    <fieldset className="grid gap-4 sm:grid-cols-3" disabled={disabled}>
+      <label className="field">
         COA date (required)
         <input
           className={input}
@@ -192,7 +194,7 @@ function DetailFields({
           onChange={(event) => onChange({ ...details, coaDate: event.target.value })}
         />
       </label>
-      <label className="grid gap-1 text-sm">
+      <label className="field">
         Lot or batch (optional)
         <input
           className={input}
@@ -201,7 +203,7 @@ function DetailFields({
           onChange={(event) => onChange({ ...details, lot: event.target.value })}
         />
       </label>
-      <label className="grid gap-1 text-sm">
+      <label className="field">
         Laboratory (optional)
         <input
           className={input}
@@ -294,7 +296,8 @@ function ProductCoas({
 
   return (
     <li
-      className={`rounded-xl border p-4 transition-colors ${dragging ? "border-accent bg-paper" : "border-line"}`}
+      className={`desk-item transition-colors ${dragging ? "!border-green-600 bg-green-50" : ""}`}
+      data-dragging={dragging || undefined}
       data-testid={`coa-product-${product.id}`}
       onDragEnter={(event) => {
         if (!hasFiles(event)) return;
@@ -321,7 +324,7 @@ function ProductCoas({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-medium">{name}</p>
+          <p className="font-semibold text-heading">{name}</p>
           <p className="text-sm text-muted">
             {[product.sku, `${coas.length} ${coas.length === 1 ? "COA" : "COAs"}`].filter(Boolean).join(" · ")}
           </p>
@@ -329,11 +332,11 @@ function ProductCoas({
       </div>
 
       <div
-        className={`mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-dashed px-4 py-3 text-sm ${
-          dragging ? "border-accent text-ink" : "border-line text-muted"
+        className={`mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border-2 border-dashed px-4 py-3 text-sm transition-colors ${
+          dragging ? "border-green-600 bg-white text-green-800" : "border-line-strong bg-gray-50 text-muted"
         }`}
       >
-        <span>{dragging ? `Drop to add PDFs to ${name}` : "Drag COA PDFs here, or"}</span>
+        <span className={dragging ? "font-semibold" : ""}>{dragging ? `Drop to add PDFs to ${name}` : "Drag COA PDFs here, or"}</span>
         <button
           type="button"
           className={smallButton}
@@ -360,7 +363,7 @@ function ProductCoas({
       {queued.length > 0 ? (
         <div className="mt-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold">Ready to upload</h3>
+            <h3 className="text-sm font-semibold text-heading">Ready to upload</h3>
             {ready.length > 1 ? (
               <button
                 type="button"
@@ -374,9 +377,9 @@ function ProductCoas({
           </div>
           <ul className="space-y-3">
             {queued.map((item) => (
-              <li key={item.key} className="rounded-lg border border-line bg-paper/60 p-3">
+              <li key={item.key} className="rounded-[10px] border border-line bg-gray-50 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <span className="break-all font-medium">
+                  <span className="break-all font-medium text-heading">
                     {item.file.name} <span className="font-normal text-muted">· {formatBytes(item.file.size)}</span>
                   </span>
                   <span className="flex gap-2">
@@ -403,14 +406,14 @@ function ProductCoas({
                 {item.state === "uploading" ? (
                   <div className="mt-2">
                     <div
-                      className="h-2 overflow-hidden rounded-full bg-line"
+                      className="h-2 overflow-hidden rounded-full bg-gray-200"
                       role="progressbar"
                       aria-label={`Uploading ${item.file.name}`}
                       aria-valuemin={0}
                       aria-valuemax={100}
                       aria-valuenow={item.progress}
                     >
-                      <div className="h-full bg-accent transition-[width]" style={{ width: `${item.progress}%` }} />
+                      <div className="h-full rounded-full bg-green-600 transition-[width]" style={{ width: `${item.progress}%` }} />
                     </div>
                     <p className="mt-1 text-xs text-muted">
                       {item.progress < 100 ? `Uploading ${item.progress}%` : "Checking the PDF…"}
@@ -418,7 +421,7 @@ function ProductCoas({
                   </div>
                 ) : null}
                 {item.error ? (
-                  <p className="mt-2 text-sm text-red-800" role="alert">
+                  <p className="notice notice-error mt-3 !py-2" role="alert">
                     {item.error}
                   </p>
                 ) : null}
@@ -440,19 +443,19 @@ function ProductCoas({
       ) : null}
 
       <div className="mt-4">
-        <h3 className="text-sm font-semibold">COAs on file</h3>
+        <h3 className="text-sm font-semibold text-heading">COAs on file</h3>
         {rowError ? (
-          <p className="mt-2 text-sm text-red-800" role="alert">
+          <p className="notice notice-error mt-2 !py-2" role="alert">
             {rowError}
           </p>
         ) : null}
         {coas.length === 0 ? <p className="mt-2 text-sm text-muted">No COAs yet.</p> : null}
-        <ul className="mt-2 divide-y divide-line/70">
+        <ul className="mt-2 divide-y divide-line">
           {coas.map((coa) => (
             <li key={coa.id} className="py-3 text-sm">
               {editing === coa.id && draft ? (
                 <div className="space-y-3">
-                  <p className="font-medium">
+                  <p className="font-medium text-heading">
                     Editing {coa.file_name} <span className="font-normal text-muted">· {formatBytes(coa.byte_size)}</span>
                   </p>
                   <DetailFields details={draft} onChange={setDraft} options={options} accountsById={accountsById} />
@@ -481,7 +484,7 @@ function ProductCoas({
               ) : (
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-medium">{coaLabel(coa)}</p>
+                    <p className="font-semibold text-heading">{coaLabel(coa)}</p>
                     <p className="break-all text-muted">
                       {[
                         coa.lot ? `Lot ${coa.lot}` : "",
@@ -491,12 +494,14 @@ function ProductCoas({
                         .filter(Boolean)
                         .join(" · ")}
                     </p>
-                    <p className="text-muted">
-                      {coa.visibility === "all"
-                        ? "Visible to all approved customers"
-                        : coa.account_ids.length === 0
-                          ? "Visible to no one: its chosen customers were removed"
-                          : `Visible only to ${coa.account_ids.map((id) => accountLabel(accountsById.get(id), id)).join(", ")}`}
+                    <p className="mt-1.5 text-muted">
+                      {coa.visibility === "all" ? (
+                        <span className="chip chip-approved">All approved customers</span>
+                      ) : coa.account_ids.length === 0 ? (
+                        <span className="chip chip-pending">Visible to no one: its customers were removed</span>
+                      ) : (
+                        `Visible only to ${coa.account_ids.map((id) => accountLabel(accountsById.get(id), id)).join(", ")}`
+                      )}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -523,7 +528,7 @@ function ProductCoas({
                     </button>
                     <button
                       type="button"
-                      className={`${smallButton} text-red-800`}
+                      className={`${smallButton} !text-danger`}
                       disabled={busy === coa.id}
                       onClick={() => remove(coa)}
                     >
@@ -666,23 +671,23 @@ export function AdminCoas({
   }
 
   return (
-    <section className="rounded-2xl border border-line bg-card p-5">
-      <h2 className="text-xl font-semibold">Certificates of analysis</h2>
+    <section className="desk-panel">
+      <h2 className="card-title">Certificates of analysis</h2>
       <p className="mt-2 max-w-2xl text-sm text-muted">
         Drag COA PDFs onto a product, or choose them. Give each one its COA date and decide who sees it: all approved
         customers, or only the customers you pick. Customers see the COA on that product in the catalog, labelled with its
         date.
       </p>
       {notice ? (
-        <p className={`mt-3 text-sm ${notice.tone === "error" ? "text-red-800" : "text-accent"}`} role="status">
+        <p className={`desk-notice notice ${notice.tone === "error" ? "notice-error" : "notice-success"}`} role="status">
           {notice.text}
         </p>
       ) : null}
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-        <label className="grid w-full max-w-sm gap-1 text-sm">
+        <label className="field w-full max-w-sm">
           Find a product
           <input
-            className={input}
+            className="input"
             type="search"
             placeholder="Name or SKU"
             value={search}
@@ -693,9 +698,9 @@ export function AdminCoas({
           {total} {total === 1 ? "COA" : "COAs"} on file · {formatCoaDateRange(coas)}
         </p>
       </div>
-      {products.length === 0 ? <p className="mt-4 text-muted">Add a product first, then upload its COAs here.</p> : null}
+      {products.length === 0 ? <div className="empty-panel mt-5 text-muted">Add a product first, then upload its COAs here.</div> : null}
       {products.length > 0 && shown.length === 0 ? <p className="mt-4 text-muted">No product matches that search.</p> : null}
-      <ul className="mt-4 space-y-4">
+      <ul className="desk-list mt-5">
         {shown.map((product) => (
           <ProductCoas
             key={product.id}
