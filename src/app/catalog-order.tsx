@@ -1,9 +1,9 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
-import type { PaymentMethods as Methods } from "@/lib/payment-methods";
 import type { Product } from "@/lib/types";
 import { formatMoney } from "@/lib/validate";
+import type { PaymentMethods as Methods } from "@/lib/payment-methods";
 import { PaymentMethods } from "./payment-methods";
 
 export function CatalogOrder({
