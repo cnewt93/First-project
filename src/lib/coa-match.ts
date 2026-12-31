@@ -15,14 +15,48 @@ export type CoaReading = {
   reasons: string[];
 };
 
-/** Lower case, accents removed, and every run of punctuation turned into one space. */
+/**
+ * Vendors title the ORB-R line "Retatrutide", "3G-RT" or "ORB-R", so all three read as
+ * "retatrutide", with a following strength joined to its unit: "ORB R10" is "retatrutide 10"
+ * and "3GRT 10 mg" is "retatrutide 10mg".
+ */
+const RETATRUTIDE = / (?:retatrutide|3g ?rt|orb ?r)(?: ?(\d+)(?: ?(mg|mcg|g|ml|iu))?)?(?= )/g;
+
+/** Lower case, accents removed, every run of punctuation turned into one space, and synonyms made one name. */
 export function normalizeForMatch(value: string): string {
-  return ` ${value
+  const plain = ` ${value
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim()} `;
+  return plain.replace(RETATRUTIDE, (_, amount?: string, unit?: string) =>
+    amount ? ` retatrutide ${amount}${unit ?? ""}` : " retatrutide",
+  );
+}
+
+/** The milligrams of an ORB-R / Retatrutide product, or null when it is not one or states none. */
+function retatrutideStrength(product: MatchProduct): number | null {
+  const name = product.name ?? "";
+  const inLine =
+    /^reta-\d/i.test(product.sku ?? "") ||
+    /^\s*(?:orb-?\s?)?r\d+(?:\s*mg)?\s*$/i.test(name) ||
+    normalizeForMatch(name).includes(" retatrutide");
+  if (!inLine) return null;
+  const stated = /(\d+)\s*mg\b/i.exec(name) ?? /^reta-(\d+)\b/i.exec(product.sku ?? "");
+  return stated ? Number(stated[1]) : null;
+}
+
+/**
+ * Match names every ORB-R product gets for the synonyms: "retatrutide 36mg" for its stated
+ * strength, plus the bare catalog number ("ORB-R10") only when it equals that strength, so
+ * "ORB-R40" on a COA for the 36mg R40 stays in the inbox rather than being guessed.
+ */
+export function synonymAliases(product: MatchProduct): string[] {
+  const mg = retatrutideStrength(product);
+  if (mg === null) return [];
+  const code = /r(\d+)/i.exec(product.name ?? "")?.[1];
+  return [`Retatrutide ${mg}mg`, ...(code && Number(code) === mg ? [`Retatrutide ${mg}`] : [])];
 }
 
 function containsTerm(haystack: string, term: string): boolean {
@@ -174,7 +208,8 @@ function closeUnits(value: string): string {
 
 /** "KLOW 80mg", "NAD+ - 500mg" and "Selank 40 mg/30 mL" all lose their strength, leaving the compound. */
 function withoutStrength(value: string): string {
-  return value.replace(/[\s\-–]*\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|iu)\b.*$/i, "").trim();
+  // A separator is required so a name that starts with digits, such as "3G-RT", keeps them.
+  return value.replace(/[\s\-–]+\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|iu)\b.*$/i, "").trim();
 }
 
 export function readClientField(text: string): string | null {
@@ -202,7 +237,7 @@ export function readCoa(input: {
   // The folder and file name are the operator's own labels, so they count as much as the text.
   const where = `${input.sourcePath ?? ""} ${input.fileName.replace(/\.pdf$/i, "")}`;
   const haystack = normalizeForMatch(`${where} ${input.text}`);
-  const productEntries = input.products.map((p) => ({ id: p.id, terms: [p.sku ?? "", p.name ?? "", ...p.aliases] }));
+  const productEntries = input.products.map((p) => ({ id: p.id, terms: [p.sku ?? "", p.name ?? "", ...p.aliases, ...synonymAliases(p)] }));
 
   // A name found in the folder or file name wins over names found only in the text.
   const named = normalizeForMatch(where);
@@ -221,7 +256,9 @@ export function readCoa(input: {
       const sameCompound =
         compound.length >= 3
           ? input.products.filter(
-              (p) => normalizeForMatch(closeUnits(withoutStrength(p.name ?? ""))).trim() === normalizeForMatch(closeUnits(compound)).trim(),
+              (p) =>
+                (retatrutideStrength(p) !== null ? "retatrutide" : normalizeForMatch(closeUnits(withoutStrength(p.name ?? ""))).trim()) ===
+                normalizeForMatch(closeUnits(compound)).trim(),
             )
           : [];
       if (sameCompound.length > 0) {
