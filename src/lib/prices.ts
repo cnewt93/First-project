@@ -1,4 +1,4 @@
-import { isAdmin, type VerifiedViewer } from "./auth";
+import { isAdmin, type SiteViewer } from "./auth";
 import { listProducts } from "./catalog";
 import { sql, transaction } from "./db";
 import type { Product } from "./types";
@@ -138,7 +138,7 @@ export async function savePrices(input: {
   });
 }
 
-export async function listProductsForViewer(viewer: VerifiedViewer, stage: string): Promise<Product[]> {
+export async function listProductsForViewer(viewer: SiteViewer, stage: string): Promise<Product[]> {
   const products = await listProducts(stage);
   if (isAdmin(viewer)) return products;
   const overrides = await listCustomerPrices(stage, viewer.sub);

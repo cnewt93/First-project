@@ -31,6 +31,22 @@ function optionFor(account: AccessAccount): CustomerOption {
   return { id: account.id, label, detail };
 }
 
+function listCustomers(approved: AccessAccount[]): CustomerOption[] {
+  const options = approved.map((account) => ({ ...optionFor(account), account }));
+  const seen = new Map<string, number>();
+  const key = (option: CustomerOption) => `${option.label}\n${option.detail}`.toLowerCase();
+  for (const option of options) seen.set(key(option), (seen.get(key(option)) ?? 0) + 1);
+  return options
+    .map((option) => {
+      if (seen.get(key(option)) === 1) return option;
+      // Someone who registered again with a password has two accounts with the same details.
+      const login = option.account.viewer_sub.startsWith("customer:") ? "password login" : "no password login";
+      return { ...option, detail: [option.detail, `account ${option.id}, ${login}`].filter(Boolean).join(" · ") };
+    })
+    .map(({ id, label, detail }) => ({ id, label, detail }))
+    .sort((a, b) => a.label.localeCompare(b.label) || a.detail.localeCompare(b.detail));
+}
+
 function money(cents: number | null): string {
   return cents === null ? "—" : `$${formatMoney(cents)}`;
 }
@@ -64,17 +80,11 @@ export function AdminPrices({
 }) {
   const requested = useSearchParams().get("customer");
   const approved = useMemo(() => accounts.filter((account) => account.status === "approved"), [accounts]);
-  const options = useMemo(
-    () => [
-      CATALOG,
-      ...approved.map(optionFor).sort((a, b) => a.label.localeCompare(b.label) || a.detail.localeCompare(b.detail)),
-    ],
-    [approved],
-  );
+  const options = useMemo(() => [CATALOG, ...listCustomers(approved)], [approved]);
   const account = requested === null ? null : (approved.find((item) => String(item.id) === requested) ?? null);
   // Never fall back to the catalog for an unknown customer: edits there reach everyone.
   const missing = requested !== null && account === null;
-  const selected = missing ? null : account ? optionFor(account) : CATALOG;
+  const selected = missing ? null : (options.find((option) => option.id === (account?.id ?? null)) ?? null);
 
   return (
     <section className="rounded-2xl border border-line bg-card p-4 sm:p-5">

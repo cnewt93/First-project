@@ -9,6 +9,14 @@ Wholesale catalog and order desk. Products, SKUs, and prices come from the catal
 - Order review, invoice generation, and PDF fulfillment export
 - Catalog and orders stored in the app database
 
+## Customer accounts
+
+- Visitors register on the homepage with an email and password. The account starts as pending, and Admin, then Access, approves or denies it.
+- A login is a row in `customer_accounts` whose `viewer_sub` is `customer:<uuid>`. `access_accounts`, `customer_prices` and `orders` use that same value, next to the platform identities they already held.
+- Emails are not verified. A registration never joins an existing account because the email matches.
+- For a forgotten password, the operator creates a reset link in Admin, then Access. It works once and expires after 24 hours.
+- Registration and order emails need `GMAIL_USER` and `GMAIL_APP_PASSWORD`. Without them nothing is sent, and the registration still appears in Admin.
+
 ## What is left to fill in
 
 - Test records

@@ -1,22 +1,27 @@
-import { headers } from "next/headers";
 import Link from "next/link";
-import { viewerCanUseCatalog } from "@/lib/access";
-import { dataStage, viewerFromHeaders } from "@/lib/auth";
+import { getAccessAccount, viewerCanUseCatalog } from "@/lib/access";
+import { dataStage } from "@/lib/auth";
+import { siteViewerForPage } from "@/lib/customer-session";
 import { listProductsForViewer } from "@/lib/prices";
 import { CatalogOrder } from "../catalog-order";
 
 export const dynamic = "force-dynamic";
 
 export default async function CatalogPage() {
-  const viewer = await viewerFromHeaders(await headers());
+  const viewer = await siteViewerForPage();
   if (!viewer) {
     return (
       <section className="rounded-2xl border border-line bg-card p-6">
         <h1 className="text-2xl font-semibold">Catalog</h1>
-        <p className="mt-3 text-muted">Sign in and register before the wholesale catalog opens.</p>
-        <Link className="mt-4 inline-block text-sm underline" href="/#register">
-          Go to registration
-        </Link>
+        <p className="mt-3 text-muted">Log in, or register for an account, before the wholesale catalog opens.</p>
+        <div className="mt-4 flex gap-4 text-sm">
+          <Link className="underline" href="/login">
+            Log in
+          </Link>
+          <Link className="underline" href="/#register">
+            Go to registration
+          </Link>
+        </div>
       </section>
     );
   }
@@ -33,12 +38,17 @@ export default async function CatalogPage() {
     );
   }
 
-  const products = await listProductsForViewer(viewer, dataStage(viewer));
+  const stage = dataStage(viewer);
+  const [products, account] = await Promise.all([
+    listProductsForViewer(viewer, stage),
+    getAccessAccount(stage, viewer.sub),
+  ]);
   return (
     <CatalogOrder
       products={products}
       viewerName={viewer.name}
       simulated={viewer.simulated}
+      account={account}
     />
   );
 }
