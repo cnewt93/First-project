@@ -3,7 +3,7 @@ import { listProducts } from "@/lib/catalog";
 import { listAccessAccounts } from "@/lib/access";
 import { listCustomers } from "@/lib/customers";
 import { listOrders } from "@/lib/orders";
-import { getPaymentDetails } from "@/lib/payment";
+import { getPaymentSettings } from "@/lib/payment";
 import { listAllCustomerPrices } from "@/lib/prices";
 import { AdminDesk } from "./admin-desk";
 import { AdminLogin } from "./admin-login";
@@ -16,11 +16,11 @@ export default async function AdminPage() {
     return <AdminLogin />;
   }
 
-  const [products, orders, customers, paymentDetails, accounts, customPrices] = await Promise.all([
+  const [products, orders, customers, payment, accounts, customPrices] = await Promise.all([
     listProducts(admin.stage),
     listOrders(admin.stage),
     listCustomers(admin.stage),
-    getPaymentDetails(admin.stage),
+    getPaymentSettings(admin.stage),
     listAccessAccounts(admin.stage),
     listAllCustomerPrices(admin.stage),
   ]);
@@ -31,7 +31,7 @@ export default async function AdminPage() {
       customers={customers}
       accounts={accounts}
       customPrices={customPrices}
-      paymentDetails={paymentDetails}
+      payment={payment}
       viewerName={admin.name}
       simulated={admin.simulated}
     />
