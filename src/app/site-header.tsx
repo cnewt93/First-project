@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useRef } from "react";
-import { Icon } from "./ui";
+import { ThemeSwitch } from "./theme-switch";
+import { BrandLogo, Icon } from "./ui";
 
 const links: { href: string; label: string; signedOutOnly?: boolean }[] = [
   { href: "/", label: "Home" },
@@ -43,15 +44,18 @@ export function SiteHeader({ account, loggedIn }: { account: ReactNode; loggedIn
     <header className="site-header">
       <div className="container-wide header-inner">
         <Link href="/" className="header-logo">
-          <img src="/orbitrex-peptides.png" alt="Orbitrex Peptides wholesale home" width={329} height={83} />
+          <BrandLogo alt="Orbitrex Peptides wholesale home" />
         </Link>
         <nav className="header-nav" aria-label="Main">
           <NavLinks loggedIn={loggedIn} />
         </nav>
-        <div className="header-account">{account}</div>
-        <button className="menu-toggle" type="button" aria-label="Open menu" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
-          <Icon name="menu" />
-        </button>
+        <div className="header-tools">
+          <ThemeSwitch />
+          <div className="header-account">{account}</div>
+          <button className="menu-toggle" type="button" aria-label="Open menu" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}>
+            <Icon name="menu" />
+          </button>
+        </div>
       </div>
       <dialog
         ref={menu}

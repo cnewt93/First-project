@@ -8,7 +8,7 @@ export function PaymentMethods({ methods, level = 2 }: { methods: Methods; level
   const wireLength = wire ? wire.rows.reduce((sum, row) => sum + row.value.length, 0) : 0;
   const columnsClass = wireLength > 700 ? "" : "@xl:grid-cols-2 print:grid-cols-2";
   const headingClass = "meta-label break-after-avoid";
-  const blockClass = "break-inside-avoid rounded-[10px] border border-line bg-white p-4 sm:p-5";
+  const blockClass = "break-inside-avoid rounded-[10px] border border-line bg-card p-4 sm:p-5";
 
   return (
     <div className="@container grid gap-6 text-sm">

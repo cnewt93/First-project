@@ -498,7 +498,7 @@ function OrderDetails({
                 ) : (
                   <span className="block text-muted">No batch number</span>
                 )}
-                {unassigned(line) > 0 ? <span className="block text-[#6b4e00]">{unassigned(line)} without a batch number</span> : null}
+                {unassigned(line) > 0 ? <span className="block text-warn-ink">{unassigned(line)} without a batch number</span> : null}
               </span>
               <span className="num shrink-0">
                 {line.unit_price_cents === null ? "Price not set" : usd(line.unit_price_cents * line.quantity)}

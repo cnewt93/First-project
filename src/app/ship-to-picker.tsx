@@ -26,8 +26,8 @@ export function ShipToPicker({
           {addresses.map((address) => (
             <label
               key={address.id}
-              className={`flex cursor-pointer gap-3 rounded-[10px] border bg-white px-3.5 py-3 transition-colors ${
-                value === address.id ? "border-green-500 bg-green-50 shadow-[inset_3px_0_0_var(--color-green-500)]" : "border-line hover:border-green-300"
+              className={`flex cursor-pointer gap-3 rounded-[10px] border px-3.5 py-3 transition-colors ${
+                value === address.id ? "border-green-500 bg-green-50 shadow-[inset_3px_0_0_var(--color-green-500)]" : "border-line bg-card hover:border-green-300"
               }`}
             >
               <input
