@@ -130,7 +130,7 @@ async function writeLines(order: Order, title: string, extra: string[]): Promise
   draw(`Contact: ${order.contact_name}`, 11);
   if (order.contact_email) draw(`Email: ${order.contact_email}`, 11);
   if (order.contact_phone) draw(`Phone: ${order.contact_phone}`, 11);
-  draw(`Submitted: ${order.created_at}`, 11);
+  draw(`Submitted: ${formatInvoiceDate(order.created_at)}`, 11);
   if (order.notes) draw(`Notes: ${order.notes}`, 11);
   y -= 8;
   for (const line of extra) draw(line, 11);

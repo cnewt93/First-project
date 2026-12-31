@@ -110,6 +110,11 @@ test("the fulfillment form prints each batch, its color and quantity", async () 
   assert.match(text, /Batch: not recorded/);
 });
 
+test("the fulfillment form shows when the order was submitted in Central time", async () => {
+  const text = pdfText(await fulfillmentPdf(order(1, [[]], { created_at: "2026-12-30T21:10:00.000Z" })));
+  assert.match(text, /^Submitted: Dec 30, 2026, 3:10 PM CT$/m);
+});
+
 test("characters the PDF fonts lack do not break the fulfillment form", async () => {
   await fulfillmentPdf(order(1, [[batch(1, "BP-1", 10, "Зелёный \u{1F600}")]]));
 });
