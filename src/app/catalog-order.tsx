@@ -2,12 +2,14 @@
 
 import { FormEvent, useMemo, useState } from "react";
 import type { AccessAccount } from "@/lib/access";
+import type { SavedAddress } from "@/lib/address-format";
 import type { Product } from "@/lib/types";
 import { formatMoney } from "@/lib/validate";
 import type { PaymentMethods as Methods } from "@/lib/payment-methods";
 import type { CatalogCoa } from "@/lib/coa-format";
 import { CatalogCoas } from "./catalog-coas";
 import { PaymentMethods } from "./payment-methods";
+import { ShipToPicker } from "./ship-to-picker";
 
 export function CatalogOrder({
   products,
@@ -15,13 +17,19 @@ export function CatalogOrder({
   simulated,
   account,
   coas,
+  addresses,
 }: {
   products: Product[];
   viewerName: string;
   simulated: boolean;
   account: AccessAccount | null;
   coas: Record<number, CatalogCoa[]>;
+  // Saved addresses of a password customer; null for a viewer without an address book.
+  addresses: SavedAddress[] | null;
 }) {
+  const [shipToId, setShipToId] = useState<number | null>(
+    addresses?.find((address) => address.is_default)?.id ?? addresses?.[0]?.id ?? null,
+  );
   const [company, setCompany] = useState(account?.company ?? "");
   const [contactName, setContactName] = useState(account?.contact_name ?? "");
   const [contactEmail, setContactEmail] = useState(account?.contact_email ?? "");
@@ -43,6 +51,10 @@ export function CatalogOrder({
     setError("");
     setMessage("");
     setPaymentMethods(null);
+    if (addresses && shipToId === null) {
+      setError("Choose a shipping address, or add one.");
+      return;
+    }
     setPending(true);
     try {
       const lines = products
@@ -61,6 +73,7 @@ export function CatalogOrder({
           contactPhone,
           notes,
           lines,
+          shipToAddressId: shipToId,
         }),
       });
       const payload = (await response.json().catch(() => ({}))) as {
@@ -241,6 +254,7 @@ export function CatalogOrder({
                 />
               </label>
             </div>
+            {addresses ? <ShipToPicker initial={addresses} value={shipToId} onChange={setShipToId} /> : null}
             <label className="field">
               Notes
               <textarea

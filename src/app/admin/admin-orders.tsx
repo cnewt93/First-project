@@ -15,6 +15,7 @@ import {
   type OrderFilter,
   type OrderStanding,
 } from "@/lib/order-status";
+import { AddressLines } from "../address-form";
 import type { Batch, Order, OrderLine, OrderShipment } from "@/lib/types";
 import { AdminBatches } from "./admin-batches";
 import { BatchesForm } from "./batch-fields";
@@ -508,6 +509,12 @@ function OrderDetails({
           <p className="mt-2 [overflow-wrap:anywhere]">
             {[order.contact_name, order.contact_email, order.contact_phone].filter(Boolean).join(" · ")}
           </p>
+        </div>
+        <div>
+          <h3 className="text-[15px] font-semibold text-heading">Ship to</h3>
+          <div className="mt-2">
+            {order.ship_to ? <AddressLines address={order.ship_to} /> : <p className="text-muted">No address on this order.</p>}
+          </div>
         </div>
         <div>
           <h3 className="text-[15px] font-semibold text-heading">Order notes</h3>

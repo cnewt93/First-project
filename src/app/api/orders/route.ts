@@ -1,4 +1,6 @@
 import { requireCatalogAccess } from "@/lib/access";
+import { shipToLines } from "@/lib/address-format";
+import { getAddress, SHIP_TO_COLUMNS, shipToValues, type SavedAddress } from "@/lib/addresses";
 import { dataStage, noStore } from "@/lib/auth";
 import { requireSiteViewer } from "@/lib/customer-session";
 import { listProductsForViewer } from "@/lib/prices";
@@ -7,7 +9,7 @@ import { sql } from "@/lib/db";
 import { sendOrderReviewEmail } from "@/lib/mail";
 import { getOrder, orderTotalCents } from "@/lib/orders";
 import { getPaymentMethods } from "@/lib/payment";
-import { optionalEmail, optionalText, parseQuantity, requiredText } from "@/lib/validate";
+import { optionalEmail, optionalText, parseId, parseQuantity, requiredText } from "@/lib/validate";
 
 export const dynamic = "force-dynamic";
 
@@ -56,11 +58,38 @@ export async function POST(request: Request) {
     lines.push({ productId, quantity });
   }
 
+  // A password customer ships to one of their saved addresses. Its copy is written with the
+  // order, so later edits or deletes of the saved address leave this order as placed.
+  let shipTo: SavedAddress | null = null;
+  if (viewer.kind === "customer") {
+    const addressId = parseId(String(body.shipToAddressId ?? ""));
+    shipTo = addressId ? await getAddress(stage, viewer.sub, addressId) : null;
+    if (!shipTo) {
+      return Response.json({ error: "Choose a shipping address, or add one." }, { status: 400, headers: noStore });
+    }
+  }
+
   const inserted = await sql<{ id: string | number }>(
-    `insert into orders (app_stage, company, contact_name, contact_email, contact_phone, notes, submitted_by)
-     values ($1, $2, $3, $4, $5, $6, $7)
-     returning id`,
-    [stage, company, contactName, contactEmail, contactPhone, notes, viewer.sub],
+    `with placed as (
+       insert into orders (app_stage, company, contact_name, contact_email, contact_phone, notes, submitted_by)
+       values ($1, $2, $3, $4, $5, $6, $7)
+       returning id
+     ), ship_to as (
+       insert into order_ship_to (order_id, ${SHIP_TO_COLUMNS})
+       select id, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19 from placed where $8::boolean
+     )
+     select id from placed`,
+    [
+      stage,
+      company,
+      contactName,
+      contactEmail,
+      contactPhone,
+      notes,
+      viewer.sub,
+      shipTo !== null,
+      ...(shipTo ? shipToValues(shipTo) : Array(11).fill(null)),
+    ],
   );
   const orderId = Number(inserted[0]?.id);
   for (const line of lines) {
@@ -91,6 +120,7 @@ export async function POST(request: Request) {
       contactEmail,
       contactPhone,
       notes,
+      shipTo: shipTo ? [...shipToLines(shipTo), shipTo.delivery_notes ?? ""].filter(Boolean) : [],
       lines: lines.map((line) => {
         const product = byId.get(line.productId)!;
         return {

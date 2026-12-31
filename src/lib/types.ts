@@ -29,6 +29,8 @@ export type OrderLine = {
   batches: LineBatch[];
 };
 
+import type { ShipTo } from "./address-format";
+
 // How much of an order line came from one batch. The color is the batch's current one.
 export type LineBatch = {
   batch_id: number;
@@ -89,6 +91,9 @@ export type Order = {
   lines: OrderLine[];
   payment: OrderPayment | null;
   shipment: OrderShipment | null;
+  // The address copied onto the order when it was placed. Null for orders placed
+  // without one, including every order from before saved addresses.
+  ship_to: ShipTo | null;
 };
 
 export type Customer = {
