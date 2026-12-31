@@ -26,7 +26,38 @@ export type OrderLine = {
   unit: string | null;
   quantity: number;
   unit_price_cents: number | null;
+  batches: LineBatch[];
 };
+
+// How much of an order line came from one batch. The color is the batch's current one.
+export type LineBatch = {
+  batch_id: number;
+  batch_number: string;
+  lid_crimp_color: string | null;
+  quantity: number;
+};
+
+export type Batch = {
+  id: number;
+  product_id: number;
+  product_name: string | null;
+  sku: string | null;
+  batch_number: string;
+  lid_crimp_color: string | null;
+};
+
+// One edit. A line change holds the line's batches before and after. A color change holds
+// the batch's color before and after.
+export type BatchHistoryEntry = {
+  id: number;
+  changed_at: string;
+  changed_by: string;
+  order_id: number | null;
+  product_name: string | null;
+} & (
+  | { kind: "line"; old_value: LineBatch[]; new_value: LineBatch[] }
+  | { kind: "color"; batch_number: string; old_value: string | null; new_value: string | null }
+);
 
 export type PaymentMethodId = "wire" | "usdc" | "usdt" | "btc" | "other";
 export type CarrierId = "usps" | "ups" | "fedex" | "dhl" | "other";

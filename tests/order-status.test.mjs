@@ -25,7 +25,7 @@ function order(prices, extra = {}) {
     notes: null,
     status: "submitted",
     created_at: "2026-12-30T18:00:00.000Z",
-    lines: prices.map((price, index) => ({ id: index, quantity: 2, unit_price_cents: price })),
+    lines: prices.map((price, index) => ({ id: index, quantity: 2, unit_price_cents: price, batches: [] })),
     payment: null,
     shipment: null,
     ...extra,
@@ -46,7 +46,7 @@ test("counts and dollars cover every combination, and cancelled orders only appe
     order([5000], { status: "cancelled", payment: paid("wire", 100, 10000) }),
   ].map(orderStanding);
   assert.deepEqual(summarizeOrders(standings), {
-    counts: { outstanding: 5, unpaid: 4, paid: 2, "to-ship": 4, shipped: 2, all: 7 },
+    counts: { outstanding: 5, unpaid: 4, paid: 2, "to-ship": 4, shipped: 2, "batch-missing": 2, all: 7 },
     owedCents: 26000,
     partlyPaid: 1,
     paidNotShipped: 1,
